@@ -90,14 +90,16 @@
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyCp-27QsMtFADKTZx2UiCo0h94hFc2RI4I",
-      authDomain: "fir-config-23d46.firebaseapp.com",
-      projectId: "fir-config-23d46",
-      storageBucket: "fir-config-23d46.firebasestorage.app",
-      messagingSenderId: "27033303951",
-      appId: "1:27033303951:web:5bb7e5bf8338727003a9fa"
-    };
+   const firebaseConfig = {
+  apiKey: "AIzaSyCp-Z7QaM1fADKTZx2UiCo0h94hFc2RI4I",
+  authDomain: "fir-config-23d46.firebaseapp.com",
+  projectId: "fir-config-23d46",
+  storageBucket: "fir-config-23d46.firebasestorage.app",
+  messagingSenderId: "27033303951",
+  appId: "1:27033303951:web:5bb7e5bf8938727003a9fa",
+
+};
+    
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
