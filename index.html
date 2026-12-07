@@ -1,345 +1,867 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NFC Review Card Manager</title>
-
-  <!-- INSTANT REDIRECT ENGINE (Runs immediately before loading heavy libraries) -->
-  <script>
-    (async function () {
-      const params = new URLSearchParams(window.location.search);
-      const cardId = params.get("c");
-      if (!cardId) return; // No ?c= param -> load Admin Panel normally
-
-      const projectId = "fir-config-23d46";
-      const docUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/cards/${encodeURIComponent(cardId)}`;
-
-      try {
-        const res = await fetch(docUrl);
-        if (!res.ok) return; // Fall back to UI message if card not found
-
-        const doc = await res.json();
-        const fields = doc.fields || {};
-        const isActive = fields.active?.booleanValue !== false;
-        let target = (fields.targetUrl?.stringValue || "").trim();
-
-        if (!isActive || !target) return; // Let fallback UI show "Card Not Activated Yet"
-
-        if (!/^https?:\/\//i.test(target)) {
-          target = "https://" + target;
-        }
-
-        // Update scan count & lastScanned in background without delaying redirect
-        const currentScans = parseInt(fields.scans?.integerValue || "0", 10);
-        const nowIso = new Date().toISOString();
-        fetch(`${docUrl}?updateMask.fieldPaths=scans&updateMask.fieldPaths=lastScanned`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            fields: {
-              scans: { integerValue: String(currentScans + 1) },
-              lastScanned: { timestampValue: nowIso }
-            }
-          }),
-          keepalive: true
-        }).catch(() => {});
-
-        // Redirect immediately
-        window.location.replace(target);
-      } catch (e) {
-        // On network error, fall back to module handler
-      }
-    })();
-  </script>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js" defer></script>
+  <title>QRHost – Dynamic QR Code SaaS Platform</title>
+  <!-- Tailwind CSS for responsive SaaS styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter font family -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- QRCode.js library for crisp client-side QR rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f3f4f6; color: #111827; padding: 16px; }
-    .container { max-width: 820px; margin: 0 auto; }
-    .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    h1, h2, h3 { margin: 0 0 12px; }
-    input, button { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; margin-bottom: 10px; }
-    button { background: #2563eb; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button:hover { background: #1d4ed8; }
-    .btn-secondary { background: #4b5563; }
-    .btn-green { background: #16a34a; }
-    .btn-red { background: #dc2626; }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-row button { flex: 1; min-width: 110px; margin-bottom: 0; padding: 8px 10px; font-size: 13px; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .row > * { flex: 1; min-width: 120px; }
-    .stats { display: flex; gap: 12px; margin-bottom: 16px; }
-    .stat-box { flex: 1; background: #fff; border-radius: 12px; padding: 14px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .stat-num { font-size: 24px; font-weight: 700; color: #2563eb; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; }
-    .active { background: #dcfce7; color: #166534; }
-    .paused { background: #fee2e2; color: #991b1b; }
-    .muted { color: #6b7280; font-size: 13px; }
-    .hidden { display: none; }
-    .center-box { max-width: 400px; margin: 60px auto; text-align: center; }
-    .error { color: #dc2626; font-size: 13px; margin-bottom: 10px; }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
   </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
 
-  <!-- CUSTOMER REDIRECT SCREEN (Fallback if card is paused, unregistered, or slow) -->
-  <div id="redirectView" class="card center-box hidden">
-    <h2 id="redirectTitle">Opening Google Reviews...</h2>
-    <p id="redirectMsg" class="muted">Please wait a moment.</p>
+  <!-- Full-screen Auth Loading Guard: prevents premature login flash on page reload/reopen -->
+  <div id="auth-loading-guard" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-50 px-4">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold shadow-sm">
+        QR
+      </div>
+      <span class="text-xl font-bold tracking-tight text-slate-900">QRHost</span>
+    </div>
+    <div class="flex items-center gap-2.5 text-sm text-slate-600">
+      <svg class="animate-spin h-5 w-5 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      </svg>
+      <span>Restoring your session...</span>
+    </div>
   </div>
 
-  <!-- ADMIN LOGIN SCREEN -->
-  <div id="loginView" class="card center-box hidden">
-    <h2>Admin Login</h2>
-    <p class="muted" style="margin-bottom:14px;">Sign in to manage your NFC &amp; QR cards</p>
-    <div id="loginError" class="error"></div>
-    <input id="email" type="email" placeholder="Admin Email" />
-    <input id="password" type="password" placeholder="Password" />
-    <button id="loginBtn">Sign In</button>
+  <!-- Toast / Status Banner for non-blocking feedback (never uses alert()) -->
+  <div id="status-banner" class="hidden fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100%-2rem)] sm:w-auto rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all"></div>
+
+  <!-- Authentication View (Shown only after auth guard resolves and user is signed out) -->
+  <main id="auth-view" class="hidden min-h-screen flex flex-col justify-center items-center px-4 py-10">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8">
+      <div class="flex items-center gap-2.5 mb-6">
+        <div class="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-base shadow-sm">
+          QR
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-slate-900">QRHost</h1>
+          <p class="text-xs text-slate-500">Dynamic QR Codes &amp; Live Scan Tracking</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Sign In vs Sign Up -->
+      <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-6">
+        <button id="tab-signin" type="button" class="py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition">
+          Sign In
+        </button>
+        <button id="tab-signup" type="button" class="py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+          Create Account
+        </button>
+      </div>
+
+      <!-- Auth Form -->
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label for="auth-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+            Email Address
+          </label>
+          <input
+            id="auth-email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="you@example.com"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+          />
+        </div>
+
+        <div>
+          <label for="auth-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+            Password
+          </label>
+          <input
+            id="auth-password"
+            type="password"
+            required
+            minlength="6"
+            autocomplete="current-password"
+            placeholder="At least 6 characters"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+          />
+        </div>
+
+        <div id="auth-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-700"></div>
+
+        <button
+          id="auth-submit-btn"
+          type="submit"
+          class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm py-2.5 px-4 shadow-sm transition cursor-pointer disabled:opacity-60"
+        >
+          Sign In
+        </button>
+      </form>
+
+      <p class="mt-5 text-xs text-slate-500 text-center leading-relaxed">
+        Your login session persists automatically across page reloads and browser reopens.
+      </p>
+    </div>
+  </main>
+
+  <!-- Main SaaS Dashboard View (Shown when signed in) -->
+  <div id="dashboard-view" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="h-9 w-9 shrink-0 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-xs">
+            QR
+          </div>
+          <div class="truncate">
+            <span class="font-bold text-base tracking-tight text-slate-900">QRHost</span>
+            <span class="hidden sm:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Session Active
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-4">
+          <div class="hidden md:flex flex-col items-end">
+            <span id="user-email-display" class="text-xs font-semibold text-slate-700 truncate max-w-[220px]"></span>
+            <span id="user-uid-display" class="text-[11px] text-slate-400 font-mono truncate max-w-[220px]"></span>
+          </div>
+          <button
+            id="logout-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 transition cursor-pointer"
+          >
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <!-- Summary Metrics Row -->
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dynamic QR Links</p>
+          <p id="stat-total-qrs" class="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900">0</p>
+          <p class="mt-1 text-xs text-slate-500">Editable destinations anytime</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Simulated Scans</p>
+          <p id="stat-total-scans" class="mt-1.5 text-2xl sm:text-3xl font-bold text-indigo-600">0</p>
+          <p class="mt-1 text-xs text-slate-500">Tracked in real time</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Auth Persistence</p>
+          <p class="mt-1.5 text-lg sm:text-xl font-bold text-emerald-700 flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 inline-block"></span>
+            Persisted
+          </p>
+          <p class="mt-1 text-xs text-slate-500">Survives page reloads &amp; reopens</p>
+        </div>
+      </section>
+
+      <!-- Create Dynamic QR Card -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xs">
+        <div class="mb-4">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Create a Dynamic QR Code</h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Generates a permanent short code. You can change the destination URL later without altering the QR code.
+          </p>
+        </div>
+
+        <form id="create-qr-form" class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+          <div class="md:col-span-4">
+            <label for="qr-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              Campaign / Label
+            </label>
+            <input
+              id="qr-label"
+              type="text"
+              required
+              maxlength="60"
+              placeholder="e.g., Restaurant Menu"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            />
+          </div>
+
+          <div class="md:col-span-5">
+            <label for="qr-destination" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              Destination URL
+            </label>
+            <input
+              id="qr-destination"
+              type="text"
+              required
+              placeholder="https://example.com/menu"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            />
+          </div>
+
+          <div class="md:col-span-3">
+            <button
+              id="create-qr-btn"
+              type="submit"
+              class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm py-2.5 px-4 shadow-sm transition cursor-pointer disabled:opacity-60"
+            >
+              + Generate QR
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- QR Codes List -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Your Dynamic QR Codes</h2>
+          <span id="qr-count-badge" class="text-xs font-medium text-slate-500">0 codes</span>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-qr-state" class="hidden bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+          <p class="text-sm font-semibold text-slate-700">No dynamic QR codes yet</p>
+          <p class="mt-1 text-xs text-slate-500">Create your first dynamic QR code above to start tracking scans and updating links live.</p>
+        </div>
+
+        <!-- Cards Grid -->
+        <div id="qr-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </section>
+    </main>
   </div>
 
-  <!-- ADMIN DASHBOARD -->
-  <div id="adminView" class="container hidden">
-    <div class="card-header">
-      <h1>NFC Card Dashboard</h1>
-      <button id="logoutBtn" class="btn-secondary" style="width:auto; padding:8px 14px; margin:0;">Log Out</button>
-    </div>
-
-    <div class="stats">
-      <div class="stat-box">
-        <div class="stat-num" id="totalCards">0</div>
-        <div class="muted">Total Cards</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="totalScans">0</div>
-        <div class="muted">Total Scans</div>
-      </div>
-    </div>
-
-    <!-- BULK / SINGLE CARD GENERATOR -->
-    <div class="card">
-      <h3>Create Blank Cards (For Printing)</h3>
-      <div class="row">
-        <input id="prefixInput" type="text" value="card" placeholder="Prefix (e.g. card)" />
-        <input id="startNumInput" type="number" value="1" min="1" placeholder="Start #" />
-        <input id="countInput" type="number" value="5" min="1" max="50" placeholder="How many?" />
-      </div>
-      <button id="generateBtn">Generate Cards</button>
-    </div>
-
-    <!-- CARD LIST -->
-    <div id="cardsList"></div>
-  </div>
-
+  <!-- Firebase Modular SDK (v11.6.1) -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      setPersistence,
+      browserLocalPersistence,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signInWithCustomToken,
+      signInAnonymously,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      increment
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyCp-27QsMtFADKTZx2UiCo0h94hFc2RI4I",
-      authDomain: "fir-config-23d46.firebaseapp.com",
-      projectId: "fir-config-23d46",
-      storageBucket: "fir-config-23d46.firebasestorage.app",
-      messagingSenderId: "27033303951",
-      appId: "1:27033303951:web:5bb7e5bf8338727003a9fa"
+    // -------------------------------------------------------------------------
+    // 1. Environment & Firebase Initialization
+    // -------------------------------------------------------------------------
+    const appId = typeof __app_id !== "undefined" ? __app_id : "qrhost-saas-app";
+
+    // Parse provided Firebase config safely, or use a structured fallback object
+    let firebaseConfig = {
+      apiKey: "demo-api-key",
+      authDomain: "qrhost-demo.firebaseapp.com",
+      projectId: "qrhost-demo",
+      storageBucket: "qrhost-demo.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:000000000000"
     };
+
+    if (typeof __firebase_config !== "undefined" && __firebase_config) {
+      try {
+        const parsed = typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+        if (parsed && parsed.apiKey) {
+          firebaseConfig = parsed;
+        }
+      } catch (err) {
+        console.warn("Could not parse __firebase_config, using fallback config:", err);
+      }
+    }
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const params = new URLSearchParams(window.location.search);
-    const cardIdParam = params.get("c");
-    const baseUrl = window.location.origin + window.location.pathname;
+    // -------------------------------------------------------------------------
+    // 2. Application State & DOM References
+    // -------------------------------------------------------------------------
+    let currentUser = null;
+    let authMode = "signin"; // 'signin' | 'signup'
+    let unsubscribeQrListener = null;
+    let qrItems = [];
+    let bannerTimeout = null;
 
-    function normalizeUrl(url) {
-      const clean = (url || "").trim();
-      if (!clean) return "";
-      return /^https?:\/\//i.test(clean) ? clean : "https://" + clean;
+    const authGuardEl = document.getElementById("auth-loading-guard");
+    const authViewEl = document.getElementById("auth-view");
+    const dashboardViewEl = document.getElementById("dashboard-view");
+    const statusBannerEl = document.getElementById("status-banner");
+
+    const tabSignIn = document.getElementById("tab-signin");
+    const tabSignUp = document.getElementById("tab-signup");
+    const authForm = document.getElementById("auth-form");
+    const authEmailInput = document.getElementById("auth-email");
+    const authPasswordInput = document.getElementById("auth-password");
+    const authErrorEl = document.getElementById("auth-error");
+    const authSubmitBtn = document.getElementById("auth-submit-btn");
+
+    const userEmailDisplay = document.getElementById("user-email-display");
+    const userUidDisplay = document.getElementById("user-uid-display");
+    const logoutBtn = document.getElementById("logout-btn");
+
+    const statTotalQrs = document.getElementById("stat-total-qrs");
+    const statTotalScans = document.getElementById("stat-total-scans");
+    const qrCountBadge = document.getElementById("qr-count-badge");
+    const emptyQrState = document.getElementById("empty-qr-state");
+    const qrListEl = document.getElementById("qr-list");
+
+    const createQrForm = document.getElementById("create-qr-form");
+    const qrLabelInput = document.getElementById("qr-label");
+    const qrDestinationInput = document.getElementById("qr-destination");
+    const createQrBtn = document.getElementById("create-qr-btn");
+
+    // -------------------------------------------------------------------------
+    // 3. Helper Utilities (URL Validation, Short Codes, Toast Notifications)
+    // -------------------------------------------------------------------------
+    function showBanner(message, type = "info") {
+      clearTimeout(bannerTimeout);
+      const styles = {
+        info: "bg-slate-900 text-white border-slate-800",
+        success: "bg-emerald-950 text-emerald-100 border-emerald-800",
+        error: "bg-rose-950 text-rose-100 border-rose-800"
+      };
+      statusBannerEl.className = `fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100%-2rem)] sm:w-auto rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all ${styles[type] || styles.info}`;
+      statusBannerEl.textContent = message;
+      statusBannerEl.classList.remove("hidden");
+
+      bannerTimeout = setTimeout(() => {
+        statusBannerEl.classList.add("hidden");
+      }, 3200);
+    }
+
+    function normalizeAndValidateUrl(rawUrl) {
+      let trimmed = (rawUrl || "").trim();
+      if (!trimmed) return { valid: false, error: "Destination URL cannot be empty." };
+
+      // Block dangerous script/data schemes
+      if (/^(javascript|data|vbscript):/i.test(trimmed)) {
+        return { valid: false, error: "Unsafe URL scheme is not allowed." };
+      }
+
+      // Prepend https:// if user typed something like "example.com/menu"
+      if (!/^https?:\/\//i.test(trimmed)) {
+        trimmed = `https://${trimmed}`;
+      }
+
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          return { valid: false, error: "Only HTTP and HTTPS URLs are supported." };
+        }
+        return { valid: true, url: parsed.toString() };
+      } catch {
+        return { valid: false, error: "Please enter a valid destination URL." };
+      }
+    }
+
+    function generateShortCode(length = 6) {
+      const chars = "abcdefghjkmnpqrstuvwxyz23456789"; // unambiguous characters
+      let code = "";
+      const array = new Uint8Array(length);
+      crypto.getRandomValues(array);
+      for (let i = 0; i < length; i++) {
+        code += chars[array[i] % chars.length];
+      }
+      return code;
+    }
+
+    function getShortRedirectUrl(code) {
+      const origin = window.location.origin && window.location.origin !== "null"
+        ? window.location.origin
+        : "https://qrhost.app";
+      return `${origin}/r/${code}`;
     }
 
     function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      const div = document.createElement("div");
+      div.textContent = str ?? "";
+      return div.innerHTML;
     }
 
-    // CUSTOMER SCAN MODE (Fallback handler if instant redirect didn't already leave the page)
-    if (cardIdParam) {
-      document.getElementById("redirectView").classList.remove("hidden");
-      (async () => {
-        try {
-          const ref = doc(db, "cards", cardIdParam);
-          const snap = await getDoc(ref);
-          if (!snap.exists()) {
-            document.getElementById("redirectTitle").textContent = "Card Not Found";
-            document.getElementById("redirectMsg").textContent = "This card ID is not registered.";
-            return;
-          }
-          const data = snap.data();
-          const target = normalizeUrl(data.targetUrl);
-          if (!data.active || !target) {
-            document.getElementById("redirectTitle").textContent = "Card Not Activated Yet";
-            document.getElementById("redirectMsg").textContent = "Please contact the card provider to link this card.";
-            return;
-          }
-          updateDoc(ref, { scans: increment(1), lastScanned: serverTimestamp() }).catch(() => {});
-          window.location.replace(target);
-        } catch (err) {
-          document.getElementById("redirectTitle").textContent = "Connection Error";
-          document.getElementById("redirectMsg").textContent = "Please scan the card again.";
-        }
-      })();
-    } else {
-      // ADMIN PANEL MODE
-      const loginView = document.getElementById("loginView");
-      const adminView = document.getElementById("adminView");
+    // -------------------------------------------------------------------------
+    // 4. Auth Persistence & Auth Loading Guard
+    // -------------------------------------------------------------------------
+    // Enable explicit browserLocalPersistence so signed-in sessions survive
+    // page reloads and reopens across browser sessions.
+    async function initializeAuth() {
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+      } catch (err) {
+        console.warn("Persistence setup warning:", err);
+      }
 
-      onAuthStateChanged(auth, (user) => {
-        if (user) {
-          loginView.classList.add("hidden");
-          adminView.classList.remove("hidden");
-          loadCards();
+      // If a custom auth token is provided by the host environment, sign in with it first
+      if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+        try {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } catch (err) {
+          console.warn("Custom token sign-in failed, waiting for auth state:", err);
+        }
+      }
+
+      // Guard UI rendering until Firebase resolves whether a user session exists
+      onAuthStateChanged(
+        auth,
+        (user) => {
+          currentUser = user || null;
+          authGuardEl.classList.add("hidden");
+
+          if (currentUser) {
+            authViewEl.classList.add("hidden");
+            dashboardViewEl.classList.remove("hidden");
+            userEmailDisplay.textContent = currentUser.email || "Authenticated User";
+            userUidDisplay.textContent = `UID: ${currentUser.uid}`;
+            subscribeToUserQrs(currentUser.uid);
+          } else {
+            dashboardViewEl.classList.add("hidden");
+            authViewEl.classList.remove("hidden");
+            cleanupQrSubscription();
+            qrItems = [];
+            renderQrList();
+          }
+        },
+        (error) => {
+          console.error("Auth state listener error:", error);
+          authGuardEl.classList.add("hidden");
+          authViewEl.classList.remove("hidden");
+          showBanner("Authentication check encountered an issue.", "error");
+        }
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. Sign In, Sign Up & Sign Out Handlers
+    // -------------------------------------------------------------------------
+    function setAuthMode(mode) {
+      authMode = mode;
+      authErrorEl.classList.add("hidden");
+      authErrorEl.textContent = "";
+
+      if (mode === "signin") {
+        tabSignIn.className = "py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition cursor-pointer";
+        tabSignUp.className = "py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer";
+        authSubmitBtn.textContent = "Sign In";
+        authPasswordInput.setAttribute("autocomplete", "current-password");
+      } else {
+        tabSignUp.className = "py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition cursor-pointer";
+        tabSignIn.className = "py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer";
+        authSubmitBtn.textContent = "Create Account";
+        authPasswordInput.setAttribute("autocomplete", "new-password");
+      }
+    }
+
+    tabSignIn.addEventListener("click", () => setAuthMode("signin"));
+    tabSignUp.addEventListener("click", () => setAuthMode("signup"));
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authErrorEl.classList.add("hidden");
+      const email = authEmailInput.value.trim();
+      const password = authPasswordInput.value;
+
+      if (!email || password.length < 6) {
+        authErrorEl.textContent = "Please enter a valid email and a password of at least 6 characters.";
+        authErrorEl.classList.remove("hidden");
+        return;
+      }
+
+      authSubmitBtn.disabled = true;
+      authSubmitBtn.textContent = authMode === "signin" ? "Signing in..." : "Creating account...";
+
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+        if (authMode === "signin") {
+          await signInWithEmailAndPassword(auth, email, password);
+          showBanner("Signed in. Session saved for reloads.", "success");
         } else {
-          adminView.classList.add("hidden");
-          loginView.classList.remove("hidden");
+          await createUserWithEmailAndPassword(auth, email, password);
+          showBanner("Account created and signed in!", "success");
+        }
+        authForm.reset();
+      } catch (err) {
+        const friendlyMessage = formatAuthError(err?.code || err?.message);
+        authErrorEl.textContent = friendlyMessage;
+        authErrorEl.classList.remove("hidden");
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = authMode === "signin" ? "Sign In" : "Create Account";
+      }
+    });
+
+    function formatAuthError(codeOrMsg) {
+      const msg = String(codeOrMsg || "");
+      if (msg.includes("auth/invalid-credential") || msg.includes("auth/wrong-password") || msg.includes("auth/user-not-found")) {
+        return "Invalid email or password.";
+      }
+      if (msg.includes("auth/email-already-in-use")) {
+        return "An account with this email already exists. Try signing in instead.";
+      }
+      if (msg.includes("auth/weak-password")) {
+        return "Password should be at least 6 characters.";
+      }
+      if (msg.includes("auth/invalid-email")) {
+        return "Please enter a valid email address.";
+      }
+      return "Unable to complete authentication. Please check your details and try again.";
+    }
+
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      try {
+        cleanupQrSubscription();
+        await signOut(auth);
+        showBanner("You have been signed out.", "info");
+      } catch (err) {
+        console.error("Logout failed:", err);
+        showBanner("Could not sign out cleanly. Please try again.", "error");
+      } finally {
+        logoutBtn.disabled = false;
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // 6. Firestore Real-Time QR Links & Scan Operations
+    // -------------------------------------------------------------------------
+    function getUserQrCollection(uid) {
+      return collection(db, "artifacts", appId, "users", uid, "dynamic_qrs");
+    }
+
+    function cleanupQrSubscription() {
+      if (typeof unsubscribeQrListener === "function") {
+        unsubscribeQrListener();
+        unsubscribeQrListener = null;
+      }
+    }
+
+    function subscribeToUserQrs(uid) {
+      cleanupQrSubscription();
+      if (!uid) return;
+
+      const qrColRef = getUserQrCollection(uid);
+      // Simple collection subscription without compound orderBy/where queries
+      unsubscribeQrListener = onSnapshot(
+        qrColRef,
+        (snapshot) => {
+          const items = [];
+          snapshot.forEach((docSnap) => {
+            items.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          // Sort in memory by createdAt descending
+          items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          qrItems = items;
+          updateSummaryMetrics();
+          renderQrList();
+        },
+        (error) => {
+          console.error("Firestore QR snapshot error:", error);
+          showBanner("Could not sync QR codes from cloud.", "error");
+        }
+      );
+    }
+
+    function updateSummaryMetrics() {
+      statTotalQrs.textContent = String(qrItems.length);
+      const totalScans = qrItems.reduce((sum, item) => sum + (Number(item.scanCount) || 0), 0);
+      statTotalScans.textContent = String(totalScans);
+      qrCountBadge.textContent = `${qrItems.length} ${qrItems.length === 1 ? "code" : "codes"}`;
+    }
+
+    createQrForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const label = qrLabelInput.value.trim();
+      const urlCheck = normalizeAndValidateUrl(qrDestinationInput.value);
+
+      if (!label) {
+        showBanner("Please enter a campaign label.", "error");
+        return;
+      }
+      if (!urlCheck.valid) {
+        showBanner(urlCheck.error, "error");
+        return;
+      }
+
+      createQrBtn.disabled = true;
+      createQrBtn.textContent = "Generating...";
+
+      try {
+        const code = generateShortCode(6);
+        const now = Date.now();
+        const docRef = doc(getUserQrCollection(currentUser.uid), code);
+
+        await setDoc(docRef, {
+          code,
+          label,
+          destinationUrl: urlCheck.url,
+          scanCount: 0,
+          createdAt: now,
+          updatedAt: now
+        });
+
+        qrLabelInput.value = "";
+        qrDestinationInput.value = "";
+        showBanner(`Created dynamic QR with short code "${code}".`, "success");
+      } catch (err) {
+        console.error("Error creating dynamic QR:", err);
+        showBanner("Failed to save QR code.", "error");
+      } finally {
+        createQrBtn.disabled = false;
+        createQrBtn.textContent = "+ Generate QR";
+      }
+    });
+
+    async function handleSaveDestination(code, newRawUrl) {
+      if (!currentUser) return;
+      const urlCheck = normalizeAndValidateUrl(newRawUrl);
+      if (!urlCheck.valid) {
+        showBanner(urlCheck.error, "error");
+        return;
+      }
+
+      try {
+        const docRef = doc(getUserQrCollection(currentUser.uid), code);
+        await updateDoc(docRef, {
+          destinationUrl: urlCheck.url,
+          updatedAt: Date.now()
+        });
+        showBanner(`Updated destination for /r/${code}. QR pattern stays unchanged!`, "success");
+      } catch (err) {
+        console.error("Failed to update destination:", err);
+        showBanner("Could not update destination URL.", "error");
+      }
+    }
+
+    async function handleSimulateScan(code, destinationUrl) {
+      if (!currentUser) return;
+      try {
+        const docRef = doc(getUserQrCollection(currentUser.uid), code);
+        await updateDoc(docRef, {
+          scanCount: increment(1),
+          lastScannedAt: Date.now()
+        });
+        showBanner(`Simulated scan on /r/${code} → ${destinationUrl}`, "success");
+      } catch (err) {
+        console.error("Failed to simulate scan:", err);
+        showBanner("Could not record simulated scan.", "error");
+      }
+    }
+
+    async function handleDeleteQr(code) {
+      if (!currentUser) return;
+      try {
+        const docRef = doc(getUserQrCollection(currentUser.uid), code);
+        await deleteDoc(docRef);
+        showBanner(`Deleted QR code /r/${code}.`, "info");
+      } catch (err) {
+        console.error("Failed to delete QR:", err);
+        showBanner("Could not delete QR code.", "error");
+      }
+    }
+
+    function copyShortUrl(code) {
+      const shortUrl = getShortRedirectUrl(code);
+      const tempInput = document.createElement("input");
+      tempInput.value = shortUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand("copy");
+        showBanner(`Copied ${shortUrl}`, "success");
+      } catch {
+        showBanner("Could not copy link automatically.", "error");
+      } finally {
+        document.body.removeChild(tempInput);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. Rendering Dynamic QR Cards & Live QR Codes
+    // -------------------------------------------------------------------------
+    function renderQrList() {
+      qrListEl.innerHTML = "";
+
+      if (qrItems.length === 0) {
+        emptyQrState.classList.remove("hidden");
+        return;
+      }
+
+      emptyQrState.classList.add("hidden");
+
+      qrItems.forEach((item) => {
+        const shortUrl = getShortRedirectUrl(item.code);
+        const card = document.createElement("article");
+        card.className = "bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs flex flex-col sm:flex-row gap-5 justify-between";
+
+        card.innerHTML = `
+          <div class="flex-1 min-w-0 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="font-bold text-slate-900 text-base truncate">${escapeHtml(item.label)}</h3>
+                <div class="mt-1 flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    /r/${escapeHtml(item.code)}
+                  </span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                    ${Number(item.scanCount) || 0} ${Number(item.scanCount) === 1 ? "scan" : "scans"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Short Redirect URL Copy Row -->
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+              <span class="text-xs font-mono text-slate-600 truncate flex-1" title="${escapeHtml(shortUrl)}">${escapeHtml(shortUrl)}</span>
+              <button
+                type="button"
+                data-copy-code="${escapeHtml(item.code)}"
+                class="shrink-0 text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+              >
+                Copy
+              </button>
+            </div>
+
+            <!-- Inline Destination URL Editor (Short code stays constant) -->
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Destination URL (Editable)
+              </label>
+              <div class="flex flex-col xs:flex-row sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value="${escapeHtml(item.destinationUrl)}"
+                  data-dest-input="${escapeHtml(item.code)}"
+                  aria-label="Destination URL for ${escapeHtml(item.label)}"
+                  class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm text-slate-800 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+                />
+                <button
+                  type="button"
+                  data-save-code="${escapeHtml(item.code)}"
+                  class="shrink-0 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 transition cursor-pointer"
+                >
+                  Update Link
+                </button>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="pt-1 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-scan-code="${escapeHtml(item.code)}"
+                data-scan-dest="${escapeHtml(item.destinationUrl)}"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold px-3 py-2 transition cursor-pointer"
+              >
+                <span>Simulate Scan (+1)</span>
+              </button>
+
+              <a
+                href="${escapeHtml(item.destinationUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3 py-2 transition"
+              >
+                Open Target ↗
+              </a>
+
+              <button
+                type="button"
+                data-delete-code="${escapeHtml(item.code)}"
+                class="ml-auto inline-flex items-center rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-semibold px-2.5 py-2 transition cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+
+          <!-- Live QR Code Preview Box -->
+          <div class="flex sm:flex-col items-center justify-between sm:justify-center gap-2 border-t sm:border-t-0 sm:border-l border-slate-100 pt-4 sm:pt-0 sm:pl-5 shrink-0">
+            <div
+              id="qr-canvas-${escapeHtml(item.code)}"
+              class="p-2 bg-white border border-slate-200 rounded-xl flex items-center justify-center"
+            ></div>
+            <span class="text-[11px] font-mono text-slate-400">Encodes /r/${escapeHtml(item.code)}</span>
+          </div>
+        `;
+
+        qrListEl.appendChild(card);
+
+        // Render live QR code encoding the short redirect URL
+        const qrContainer = card.querySelector(`#qr-canvas-${item.code}`);
+        if (qrContainer && typeof QRCode !== "undefined") {
+          new QRCode(qrContainer, {
+            text: shortUrl,
+            width: 104,
+            height: 104,
+            colorDark: "#0f172a",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+          });
         }
       });
 
-      document.getElementById("loginBtn").onclick = async () => {
-        const email = document.getElementById("email").value.trim();
-        const password = document.getElementById("password").value;
-        document.getElementById("loginError").textContent = "";
-        try {
-          await signInWithEmailAndPassword(auth, email, password);
-        } catch (err) {
-          document.getElementById("loginError").textContent = "Invalid email or password.";
-        }
-      };
+      // Attach delegated event listeners for card actions
+      qrListEl.querySelectorAll("[data-copy-code]").forEach((btn) => {
+        btn.addEventListener("click", () => copyShortUrl(btn.getAttribute("data-copy-code")));
+      });
 
-      document.getElementById("logoutBtn").onclick = () => signOut(auth);
-
-      document.getElementById("generateBtn").onclick = async () => {
-        const prefix = document.getElementById("prefixInput").value.trim() || "card";
-        const start = parseInt(document.getElementById("startNumInput").value, 10) || 1;
-        const count = Math.min(parseInt(document.getElementById("countInput").value, 10) || 1, 50);
-
-        for (let i = 0; i < count; i++) {
-          const num = String(start + i).padStart(3, "0");
-          const id = `${prefix}${num}`;
-          const ref = doc(db, "cards", id);
-          const existing = await getDoc(ref);
-          if (!existing.exists()) {
-            await setDoc(ref, {
-              clientName: "",
-              targetUrl: "",
-              active: true,
-              scans: 0,
-              createdAt: serverTimestamp(),
-              lastScanned: null
-            });
+      qrListEl.querySelectorAll("[data-save-code]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const code = btn.getAttribute("data-save-code");
+          const input = qrListEl.querySelector(`[data-dest-input="${code}"]`);
+          if (input) {
+            handleSaveDestination(code, input.value);
           }
-        }
-        loadCards();
-      };
-
-      async function loadCards() {
-        const snap = await getDocs(collection(db, "cards"));
-        const listEl = document.getElementById("cardsList");
-        listEl.innerHTML = "";
-
-        const items = [];
-        let scanSum = 0;
-        snap.forEach((d) => {
-          const data = d.data();
-          scanSum += data.scans || 0;
-          items.push({ id: d.id, ...data });
         });
+      });
 
-        items.sort((a, b) => a.id.localeCompare(b.id));
-        document.getElementById("totalCards").textContent = items.length;
-        document.getElementById("totalScans").textContent = scanSum;
-
-        if (items.length === 0) {
-          listEl.innerHTML = `<div class="card muted">No cards yet. Tap "Generate Cards" above to create your first batch.</div>`;
-          return;
-        }
-
-        items.forEach((item) => {
-          const cardLink = `${baseUrl}?c=${encodeURIComponent(item.id)}`;
-          const lastTime = item.lastScanned?.toDate ? item.lastScanned.toDate().toLocaleString() : "Never";
-
-          const div = document.createElement("div");
-          div.className = "card";
-          div.innerHTML = `
-            <div class="card-header">
-              <div>
-                <strong>${escapeHtml(item.id)}</strong>
-                <span class="badge ${item.active ? "active" : "paused"}">${item.active ? "Active" : "Paused"}</span>
-              </div>
-              <div class="muted">Scans: <strong>${item.scans || 0}</strong></div>
-            </div>
-            <div class="muted" style="margin-bottom:10px; word-break:break-all;">
-              Link: ${escapeHtml(cardLink)}<br/>
-              Last scan: ${escapeHtml(lastTime)}
-            </div>
-            <input type="text" class="name-in" value="${escapeHtml(item.clientName)}" placeholder="Client / Shop Name" />
-            <input type="url" class="url-in" value="${escapeHtml(item.targetUrl)}" placeholder="Paste Google Review Link here" />
-            <div class="btn-row">
-              <button class="save-btn btn-green">Save Link</button>
-              <button class="qr-btn">Download QR</button>
-              <button class="copy-btn btn-secondary">Copy NFC Link</button>
-              <button class="toggle-btn btn-secondary">${item.active ? "Pause" : "Activate"}</button>
-              <button class="del-btn btn-red">Delete</button>
-            </div>
-          `;
-
-          div.querySelector(".save-btn").onclick = async () => {
-            const clientName = div.querySelector(".name-in").value.trim();
-            const targetUrl = div.querySelector(".url-in").value.trim();
-            await updateDoc(doc(db, "cards", item.id), { clientName, targetUrl });
-            alert(`Saved ${item.id}!`);
-            loadCards();
-          };
-
-          div.querySelector(".qr-btn").onclick = () => {
-            const qr = new QRious({ value: cardLink, size: 1000, level: "H", padding: 40 });
-            const a = document.createElement("a");
-            a.href = qr.toDataURL("image/png");
-            a.download = `${item.id}-qr.png`;
-            a.click();
-          };
-
-          div.querySelector(".copy-btn").onclick = async () => {
-            await navigator.clipboard.writeText(cardLink);
-            alert(`Copied NFC link for ${item.id}`);
-          };
-
-          div.querySelector(".toggle-btn").onclick = async () => {
-            await updateDoc(doc(db, "cards", item.id), { active: !item.active });
-            loadCards();
-          };
-
-          div.querySelector(".del-btn").onclick = async () => {
-            if (confirm(`Delete ${item.id}? Any printed QR using this ID will stop working.`)) {
-              await deleteDoc(doc(db, "cards", item.id));
-              loadCards();
-            }
-          };
-
-          listEl.appendChild(div);
+      qrListEl.querySelectorAll("[data-scan-code]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const code = btn.getAttribute("data-scan-code");
+          const dest = btn.getAttribute("data-scan-dest");
+          handleSimulateScan(code, dest);
         });
-      }
+      });
+
+      qrListEl.querySelectorAll("[data-delete-code]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const code = btn.getAttribute("data-delete-code");
+          handleDeleteQr(code);
+        });
+      });
     }
+
+    // Start auth persistence & loading guard immediately
+    initializeAuth();
   </script>
 </body>
 </html>
-
-
-     
+```
