@@ -3,86 +3,291 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NFC Review Card Manager</title>
+  <title>TapLink QR — Dynamic NFC & QR Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f3f4f6; color: #111827; padding: 16px; }
-    .container { max-width: 820px; margin: 0 auto; }
-    .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    h1, h2, h3 { margin: 0 0 12px; }
-    input, button { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; margin-bottom: 10px; }
-    button { background: #2563eb; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button:hover { background: #1d4ed8; }
-    .btn-secondary { background: #4b5563; }
-    .btn-green { background: #16a34a; }
-    .btn-red { background: #dc2626; }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-row button { flex: 1; min-width: 110px; margin-bottom: 0; padding: 8px 10px; font-size: 13px; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .row > * { flex: 1; min-width: 120px; }
-    .stats { display: flex; gap: 12px; margin-bottom: 16px; }
-    .stat-box { flex: 1; background: #fff; border-radius: 12px; padding: 14px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .stat-num { font-size: 24px; font-weight: 700; color: #2563eb; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; }
-    .active { background: #dcfce7; color: #166534; }
-    .paused { background: #fee2e2; color: #991b1b; }
-    .muted { color: #6b7280; font-size: 13px; }
-    .hidden { display: none; }
-    .center-box { max-width: 400px; margin: 60px auto; text-align: center; }
-    .error { color: #dc2626; font-size: 13px; margin-bottom: 10px; }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #0F172A; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .hidden { display: none !important; }
   </style>
 </head>
-<body>
+<body class="antialiased min-h-screen flex flex-col">
 
-  <!-- CUSTOMER REDIRECT SCREEN -->
-  <div id="redirectView" class="card center-box hidden">
-    <h2 id="redirectTitle">Opening Google Reviews...</h2>
-    <p id="redirectMsg" class="muted">Please wait a moment.</p>
+  <!-- ==================== 1. CUSTOMER VIEW (?c=card001) ==================== -->
+  <!-- Customers NEVER see navbar, admin login, or dashboard -->
+  <main id="customerView" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white">
+    <!-- Loading / Instant Redirect State -->
+    <div id="customerRedirectCard" class="max-w-sm w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-8 text-center shadow-2xl">
+      <div id="custSpinner" class="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+      <h1 id="custStatusTitle" class="text-xl font-extrabold tracking-tight">Opening Link...</h1>
+      <p id="custStatusMsg" class="text-sm text-slate-400 mt-1.5">Redirecting you securely, please wait.</p>
+    </div>
+
+    <!-- Multi-Button Choice Hub (Shown when a card has multiple buttons enabled) -->
+    <div id="customerHubCard" class="hidden max-w-md w-full bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200">
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white font-extrabold text-xl flex items-center justify-center mx-auto mb-3 shadow-md" id="hubAvatar">★</div>
+        <h1 id="hubShopName" class="text-2xl font-extrabold tracking-tight text-slate-900">Welcome</h1>
+        <p id="hubSubtitle" class="text-sm text-slate-500 mt-1">Choose an option below</p>
+      </div>
+      <div id="hubButtonsList" class="space-y-3"></div>
+      <p class="text-center text-[11px] text-slate-400 mt-6">Powered by TapLink NFC</p>
+    </div>
+  </main>
+
+  <!-- ==================== 2. ADMIN LOGIN VIEW (Root URL) ==================== -->
+  <section id="loginView" class="hidden min-h-screen flex items-center justify-center p-4 bg-[#0B1120] text-white">
+    <div class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-3xl p-7 shadow-2xl">
+      <div class="flex items-center gap-2.5 mb-5">
+        <span class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 3h3m4 0h-1m-3-3v1m0 5v1m3-3v3h1" />
+          </svg>
+        </span>
+        <div>
+          <h1 class="text-lg font-extrabold leading-none">TapLink<span class="text-blue-400">QR</span></h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">Private Admin Console</p>
+        </div>
+      </div>
+
+      <div id="loginError" class="hidden bg-red-500/10 border border-red-500/30 text-red-400 text-xs rounded-xl p-3 mb-4"></div>
+
+      <form id="loginForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Admin Email</label>
+          <input id="email" type="email" required placeholder="you@gmail.com"
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Password</label>
+          <input id="password" type="password" required placeholder="••••••••"
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500" />
+        </div>
+        <button type="submit" id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl text-sm transition shadow-md">
+          Sign In to Dashboard
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== 3. PRIVATE ADMIN STUDIO & DASHBOARD ==================== -->
+  <div id="adminView" class="hidden flex-1 flex flex-col">
+    <!-- Top Sticky Bar -->
+    <header class="sticky top-0 z-40 bg-[#0B1120] text-white border-b border-slate-800">
+      <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 font-bold text-lg">
+          <span class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 3h3m4 0h-1m-3-3v1m0 5v1m3-3v3h1" />
+            </svg>
+          </span>
+          <span>TapLink<span class="text-blue-400">Studio</span></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="switchTab('cards')" id="tabCardsBtn" class="px-3 py-1.5 rounded-full text-xs font-bold bg-blue-600 text-white">
+            Cards (<span id="navCardCount">0</span>)
+          </button>
+          <button onclick="switchTab('create')" id="tabCreateBtn" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
+            + Create / Bulk
+          </button>
+          <button id="logoutBtn" class="px-3 py-1.5 rounded-full text-xs font-semibold text-slate-400 hover:text-red-400">
+            Exit
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 pt-6 pb-20 w-full">
+      <!-- Stats Row -->
+      <div class="grid grid-cols-3 gap-3 mb-6">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-2xl font-extrabold text-slate-900" id="totalCards">0</div>
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Cards</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-2xl font-extrabold text-blue-600" id="totalScans">0</div>
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Scans</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <div class="text-2xl font-extrabold text-emerald-600" id="activeCardsCount">0</div>
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Active Links</div>
+        </div>
+      </div>
+
+      <!-- TAB A: CARD MANAGER LIST -->
+      <section id="panelCards">
+        <div class="mb-4">
+          <input id="searchInput" type="text" oninput="renderCardsList()" placeholder="Search by card ID (e.g. card001) or shop name..."
+            class="w-full bg-white border border-slate-200 rounded-2xl px-4 py-3 text-sm shadow-sm focus:outline-none focus:border-blue-500" />
+        </div>
+        <div id="cardsList" class="space-y-4"></div>
+      </section>
+
+      <!-- TAB B: CREATE & BULK GENERATOR STUDIO -->
+      <section id="panelCreate" class="hidden space-y-5">
+        <!-- Mode Switcher: Single Custom QR vs Bulk Blank Batch -->
+        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-extrabold text-slate-900">1. Generation Mode</h2>
+            <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+              <button type="button" id="modeSingleBtn" onclick="setGenMode('single')" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm">Single Custom QR</button>
+              <button type="button" id="modeBulkBtn" onclick="setGenMode('bulk')" class="px-3 py-1.5 rounded-lg text-slate-500">Bulk Blank Cards</button>
+            </div>
+          </div>
+
+          <!-- Single Custom QR Form -->
+          <div id="singleForm" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Card ID / Code</label>
+                <div class="flex gap-2">
+                  <input id="singleIdInput" type="text" placeholder="e.g. card002 or KXHIT" oninput="updateStudioPreview()"
+                    class="mono font-bold w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-500" />
+                  <button type="button" onclick="generateRandomCode()" class="bg-slate-900 text-white text-xs font-bold px-3 rounded-xl shrink-0">↻</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Shop / Client Name</label>
+                <input id="singleNameInput" type="text" placeholder="e.g. Decathlon Dehradun"
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Destination URL (Leave blank to assign later)</label>
+              <input id="singleUrlInput" type="url" placeholder="https://g.page/r/... or https://wa.me/91..."
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm mono focus:outline-none focus:border-blue-500" />
+            </div>
+
+            <button type="button" id="createSingleBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-2xl text-sm shadow-sm transition">
+              Create & Save Card
+            </button>
+          </div>
+
+          <!-- Bulk Blank Cards Form -->
+          <div id="bulkForm" class="hidden space-y-4">
+            <p class="text-xs text-slate-500">Generate multiple unlinked cards at once for pre-printing NFC/QR standees.</p>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Prefix</label>
+                <input id="prefixInput" type="text" value="card" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Start #</label>
+                <input id="startNumInput" type="number" value="1" min="1" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Count</label>
+                <input id="countInput" type="number" value="5" min="1" max="50" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm mono" />
+              </div>
+            </div>
+            <button type="button" id="generateBtn" class="w-full bg-[#0B1120] hover:bg-slate-800 text-white font-bold py-3.5 rounded-2xl text-sm transition">
+              Generate Blank Batch
+            </button>
+          </div>
+        </div>
+
+        <!-- 300 DPI Print Card Customizer & Preview -->
+        <div class="bg-[#0B1120] text-white rounded-3xl p-6 border border-slate-800">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-blue-400 mb-4">2. 300 DPI Print Card Customizer</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Print Header Text</label>
+                <input id="printHeaderInput" type="text" value="REVIEW US ON GOOGLE" oninput="updateStudioPreview()"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+              </div>
+              <div class="flex gap-4">
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1">QR Color</label>
+                  <input id="qrFgInput" type="color" value="#0B1120" onchange="updateStudioPreview()" class="h-10 w-16 rounded-lg bg-transparent cursor-pointer" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1">Card Background</label>
+                  <input id="qrBgInput" type="color" value="#FFFFFF" onchange="updateStudioPreview()" class="h-10 w-16 rounded-lg bg-transparent cursor-pointer" />
+                </div>
+              </div>
+              <button type="button" onclick="downloadCustomPreviewPNG()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl text-xs transition">
+                ↓ Download 300 DPI Print Card PNG
+              </button>
+            </div>
+
+            <div class="flex justify-center">
+              <div id="studioCardBox" class="bg-white text-slate-900 p-4 rounded-2xl shadow-lg flex flex-col items-center">
+                <div id="studioHeaderOut" class="text-[11px] font-extrabold tracking-widest uppercase mb-2">REVIEW US ON GOOGLE</div>
+                <canvas id="studioQrCanvas"></canvas>
+                <div id="studioCodeOut" class="mono text-xs font-extrabold tracking-widest mt-2">CARD001</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <!-- ADMIN LOGIN SCREEN -->
-  <div id="loginView" class="card center-box hidden">
-    <h2>Admin Login</h2>
-    <p class="muted" style="margin-bottom:14px;">Sign in to manage your NFC &amp; QR cards</p>
-    <div id="loginError" class="error"></div>
-    <input id="email" type="email" placeholder="Admin Email" />
-    <input id="password" type="password" placeholder="Password" />
-    <button id="loginBtn">Sign In</button>
-  </div>
-
-  <!-- ADMIN DASHBOARD -->
-  <div id="adminView" class="container hidden">
-    <div class="card-header">
-      <h1>NFC Card Dashboard</h1>
-      <button id="logoutBtn" class="btn-secondary" style="width:auto; padding:8px 14px; margin:0;">Log Out</button>
-    </div>
-
-    <div class="stats">
-      <div class="stat-box">
-        <div class="stat-num" id="totalCards">0</div>
-        <div class="muted">Total Cards</div>
+  <!-- ==================== 4. EDIT CARD / MULTI-BUTTON HUB MODAL ==================== -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 my-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <span id="modalCardId" class="mono font-extrabold text-sm bg-blue-50 text-blue-700 px-3 py-1 rounded-lg border border-blue-200">card001</span>
+          <span class="text-xs text-slate-400 ml-2">Configure Destination</span>
+        </div>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
-      <div class="stat-box">
-        <div class="stat-num" id="totalScans">0</div>
-        <div class="muted">Total Scans</div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Shop / Business Name</label>
+        <input id="modalClientName" type="text" placeholder="e.g. Decathlon Dehradun"
+          class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm" />
+      </div>
+
+      <!-- Mode Toggle: Direct Redirect vs Customer Multi-Button Page -->
+      <div>
+        <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Customer Experience Mode</label>
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+          <button type="button" id="hubModeDirectBtn" onclick="setModalHubMode(false)" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm">
+            ⚡ Instant Redirect (1 Link)
+          </button>
+          <button type="button" id="hubModeMultiBtn" onclick="setModalHubMode(true)" class="py-2 rounded-lg text-slate-500">
+            🎛️ Choice Page (Multi-Button)
+          </button>
+        </div>
+      </div>
+
+      <!-- Single Direct URL Input -->
+      <div id="modalSingleWrap">
+        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Target Redirect URL</label>
+        <input id="modalTargetUrl" type="url" placeholder="https://g.page/r/... or https://wa.me/91..."
+          class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm mono" />
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          <button type="button" onclick="applyPreset('https://wa.me/91')" class="text-[11px] bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg font-semibold">+ WhatsApp</button>
+          <button type="button" onclick="applyPreset('https://g.page/r/')" class="text-[11px] bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg font-semibold">+ Google Review</button>
+          <button type="button" onclick="applyPreset('https://instagram.com/')" class="text-[11px] bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg font-semibold">+ Instagram</button>
+        </div>
+      </div>
+
+      <!-- Multi-Button Hub Builder -->
+      <div id="modalHubWrap" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-bold text-slate-500 uppercase">Customer Choice Buttons</label>
+          <button type="button" onclick="addHubButtonRow()" class="text-xs font-bold text-blue-600 hover:underline">+ Add Button</button>
+        </div>
+        <div id="hubRowsContainer" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="flex gap-2.5 pt-2">
+        <button type="button" id="modalSaveBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm">
+          Save Changes
+        </button>
+        <button type="button" onclick="closeEditModal()" class="px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">
+          Cancel
+        </button>
       </div>
     </div>
-
-    <!-- BULK / SINGLE CARD GENERATOR -->
-    <div class="card">
-      <h3>Create Blank Cards (For Printing)</h3>
-      <div class="row">
-        <input id="prefixInput" type="text" value="card" placeholder="Prefix (e.g. card)" />
-        <input id="startNumInput" type="number" value="1" min="1" placeholder="Start #" />
-        <input id="countInput" type="number" value="5" min="1" max="50" placeholder="How many?" />
-      </div>
-      <button id="generateBtn">Generate Cards</button>
-    </div>
-
-    <!-- CARD LIST -->
-    <div id="cardsList"></div>
   </div>
 
   <script type="module">
@@ -90,16 +295,14 @@
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-   const firebaseConfig = {
-  apiKey: "AIzaSyCp-Z7QaM1fADKTZx2UiCo0h94hFc2RI4I",
-  authDomain: "fir-config-23d46.firebaseapp.com",
-  projectId: "fir-config-23d46",
-  storageBucket: "fir-config-23d46.firebasestorage.app",
-  messagingSenderId: "27033303951",
-  appId: "1:27033303951:web:5bb7e5bf8938727003a9fa",
-
-};
-    
+    const firebaseConfig = {
+      apiKey: "AIzaSyCp-27QsMtFADKTZx2UiCo0h94hFc2RI4I",
+      authDomain: "fir-config-23d46.firebaseapp.com",
+      projectId: "fir-config-23d46",
+      storageBucket: "fir-config-23d46.firebasestorage.app",
+      messagingSenderId: "27033303951",
+      appId: "1:27033303951:web:5bb7e5bf8338727003a9fa"
+    };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -109,10 +312,18 @@
     const cardIdParam = params.get("c");
     const baseUrl = window.location.origin + window.location.pathname;
 
-    function normalizeUrl(url) {
-      const clean = (url || "").trim();
-      if (!clean) return "";
-      return /^https?:\/\//i.test(clean) ? clean : "https://" + clean;
+    let allCards = [];
+    let editingCardId = null;
+    let modalHubMode = false;
+
+    // Strips accidental Markdown [url](url) and ensures https://
+    function cleanUrl(raw) {
+      let str = (raw || "").trim();
+      const mdMatch = str.match(/\[.*?\]\((https?:\/\/[^\s)]+)\)/i);
+      if (mdMatch) str = mdMatch[1];
+      if (!str) return "";
+      if (/^(https?:\/\/|upi:\/\/|tel:|mailto:)/i.test(str)) return str;
+      return "https://" + str;
     }
 
     function escapeHtml(str) {
@@ -123,65 +334,125 @@
         .replace(/"/g, "&quot;");
     }
 
-    // CUSTOMER SCAN MODE
+    // =========================================================================
+    // 1. CUSTOMER SCAN MODE (?c=card001) -> ISOLATED FROM ADMIN PANEL
+    // =========================================================================
     if (cardIdParam) {
-      document.getElementById("redirectView").classList.remove("hidden");
+      document.getElementById("customerView").classList.remove("hidden");
       (async () => {
         try {
           const ref = doc(db, "cards", cardIdParam);
           const snap = await getDoc(ref);
+
           if (!snap.exists()) {
-            document.getElementById("redirectTitle").textContent = "Card Not Found";
-            document.getElementById("redirectMsg").textContent = "This card ID is not registered.";
+            showCustomerMessage("Card Not Registered", "This NFC / QR card has not been activated yet.");
             return;
           }
+
           const data = snap.data();
-          const target = normalizeUrl(data.targetUrl);
-          if (!data.active || !target) {
-            document.getElementById("redirectTitle").textContent = "Card Not Activated Yet";
-            document.getElementById("redirectMsg").textContent = "Please contact the card provider to link this card.";
+          const target = cleanUrl(data.targetUrl);
+          const buttons = Array.isArray(data.hubButtons) ? data.hubButtons.filter(b => cleanUrl(b.url)) : [];
+
+          if (!data.active || (!data.useHub && !target) || (data.useHub && buttons.length === 0)) {
+            showCustomerMessage("Card Not Linked Yet", "Please ask the business owner to activate this card.");
             return;
           }
+
+          // Increment scan counter
           try {
             await updateDoc(ref, { scans: increment(1), lastScanned: serverTimestamp() });
           } catch (e) {
-            console.warn("Scan count update skipped:", e);
+            console.warn("Scan update skipped:", e);
           }
+
+          // Multi-Button Customer Choice Hub Mode
+          if (data.useHub && buttons.length > 0) {
+            document.getElementById("customerRedirectCard").classList.add("hidden");
+            document.getElementById("customerHubCard").classList.remove("hidden");
+            const shop = data.clientName || "Welcome";
+            document.getElementById("hubShopName").textContent = shop;
+            document.getElementById("hubAvatar").textContent = shop.charAt(0).toUpperCase();
+
+            document.getElementById("hubButtonsList").innerHTML = buttons.map((btn, i) => `
+              <a href="${escapeHtml(cleanUrl(btn.url))}"
+                class="flex items-center justify-between w-full px-5 py-4 rounded-2xl font-bold text-sm transition shadow-sm ${i === 0 ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-900'}">
+                <span>${escapeHtml(btn.label || "Open Link")}</span>
+                <span>→</span>
+              </a>
+            `).join("");
+            return;
+          }
+
+          // Instant Single-Link Redirect Mode
           window.location.replace(target);
         } catch (err) {
-          document.getElementById("redirectTitle").textContent = "Connection Error";
-          document.getElementById("redirectMsg").textContent = "Please scan the card again.";
+          showCustomerMessage("Connection Error", "Please tap or scan the card again.");
         }
       })();
     } else {
-      // ADMIN PANEL MODE
-      const loginView = document.getElementById("loginView");
-      const adminView = document.getElementById("adminView");
-
+      // =========================================================================
+      // 2. PRIVATE ADMIN MODE (Root URL)
+      // =========================================================================
       onAuthStateChanged(auth, (user) => {
         if (user) {
-          loginView.classList.add("hidden");
-          adminView.classList.remove("hidden");
+          document.getElementById("loginView").classList.add("hidden");
+          document.getElementById("adminView").classList.remove("hidden");
           loadCards();
+          updateStudioPreview();
         } else {
-          adminView.classList.add("hidden");
-          loginView.classList.remove("hidden");
+          document.getElementById("adminView").classList.add("hidden");
+          document.getElementById("loginView").classList.remove("hidden");
         }
       });
 
-      document.getElementById("loginBtn").onclick = async () => {
+      document.getElementById("loginForm").onsubmit = async (e) => {
+        e.preventDefault();
         const email = document.getElementById("email").value.trim();
         const password = document.getElementById("password").value;
-        document.getElementById("loginError").textContent = "";
+        const errBox = document.getElementById("loginError");
+        errBox.classList.add("hidden");
         try {
           await signInWithEmailAndPassword(auth, email, password);
         } catch (err) {
-          document.getElementById("loginError").textContent = err.code || err.message;
+          errBox.textContent = err.code === "auth/invalid-credential"
+            ? "Wrong email or password. Check your Firebase Auth user or reset password in Firebase Console."
+            : (err.code || err.message);
+          errBox.classList.remove("hidden");
         }
       };
 
       document.getElementById("logoutBtn").onclick = () => signOut(auth);
 
+      // Single Custom Card Creation
+      document.getElementById("createSingleBtn").onclick = async () => {
+        const id = document.getElementById("singleIdInput").value.trim();
+        const clientName = document.getElementById("singleNameInput").value.trim();
+        const targetUrl = cleanUrl(document.getElementById("singleUrlInput").value);
+        if (!id) return alert("Enter a Card ID (e.g. card002).");
+
+        const ref = doc(db, "cards", id);
+        const existing = await getDoc(ref);
+        if (existing.exists()) return alert(`Card ID "${id}" already exists!`);
+
+        await setDoc(ref, {
+          clientName,
+          targetUrl,
+          useHub: false,
+          hubButtons: [],
+          active: true,
+          scans: 0,
+          createdAt: serverTimestamp(),
+          lastScanned: null
+        });
+
+        document.getElementById("singleIdInput").value = "";
+        document.getElementById("singleNameInput").value = "";
+        document.getElementById("singleUrlInput").value = "";
+        await loadCards();
+        switchTab("cards");
+      };
+
+      // Bulk Blank Card Generation
       document.getElementById("generateBtn").onclick = async () => {
         const prefix = document.getElementById("prefixInput").value.trim() || "card";
         const start = parseInt(document.getElementById("startNumInput").value, 10) || 1;
@@ -196,6 +467,8 @@
             await setDoc(ref, {
               clientName: "",
               targetUrl: "",
+              useHub: false,
+              hubButtons: [],
               active: true,
               scans: 0,
               createdAt: serverTimestamp(),
@@ -203,97 +476,296 @@
             });
           }
         }
-        loadCards();
+        await loadCards();
+        switchTab("cards");
       };
 
-      async function loadCards() {
-        const snap = await getDocs(collection(db, "cards"));
-        const listEl = document.getElementById("cardsList");
-        listEl.innerHTML = "";
+      document.getElementById("modalSaveBtn").onclick = async () => {
+        if (!editingCardId) return;
+        const clientName = document.getElementById("modalClientName").value.trim();
+        const targetUrl = cleanUrl(document.getElementById("modalTargetUrl").value);
 
-        const items = [];
-        let scanSum = 0;
-        snap.forEach((d) => {
-          const data = d.data();
-          scanSum += data.scans || 0;
-          items.push({ id: d.id, ...data });
+        const hubButtons = [];
+        document.querySelectorAll(".hub-btn-row").forEach(row => {
+          const label = row.querySelector(".hub-label").value.trim();
+          const url = cleanUrl(row.querySelector(".hub-url").value);
+          if (label && url) hubButtons.push({ label, url });
         });
 
-        items.sort((a, b) => a.id.localeCompare(b.id));
-        document.getElementById("totalCards").textContent = items.length;
-        document.getElementById("totalScans").textContent = scanSum;
-
-        if (items.length === 0) {
-          listEl.innerHTML = `<div class="card muted">No cards yet. Tap "Generate Cards" above to create your first batch.</div>`;
-          return;
-        }
-
-        items.forEach((item) => {
-          const cardLink = `${baseUrl}?c=${encodeURIComponent(item.id)}`;
-          const lastTime = item.lastScanned?.toDate ? item.lastScanned.toDate().toLocaleString() : "Never";
-
-          const div = document.createElement("div");
-          div.className = "card";
-          div.innerHTML = `
-            <div class="card-header">
-              <div>
-                <strong>${escapeHtml(item.id)}</strong>
-                <span class="badge ${item.active ? "active" : "paused"}">${item.active ? "Active" : "Paused"}</span>
-              </div>
-              <div class="muted">Scans: <strong>${item.scans || 0}</strong></div>
-            </div>
-            <div class="muted" style="margin-bottom:10px; word-break:break-all;">
-              Link: ${escapeHtml(cardLink)}<br/>
-              Last scan: ${escapeHtml(lastTime)}
-            </div>
-            <input type="text" class="name-in" value="${escapeHtml(item.clientName)}" placeholder="Client / Shop Name" />
-            <input type="url" class="url-in" value="${escapeHtml(item.targetUrl)}" placeholder="Paste Google Review Link here" />
-            <div class="btn-row">
-              <button class="save-btn btn-green">Save Link</button>
-              <button class="qr-btn">Download QR</button>
-              <button class="copy-btn btn-secondary">Copy NFC Link</button>
-              <button class="toggle-btn btn-secondary">${item.active ? "Pause" : "Activate"}</button>
-              <button class="del-btn btn-red">Delete</button>
-            </div>
-          `;
-
-          div.querySelector(".save-btn").onclick = async () => {
-            const clientName = div.querySelector(".name-in").value.trim();
-            const targetUrl = div.querySelector(".url-in").value.trim();
-            await updateDoc(doc(db, "cards", item.id), { clientName, targetUrl });
-            alert(`Saved ${item.id}!`);
-            loadCards();
-          };
-
-          div.querySelector(".qr-btn").onclick = () => {
-            const qr = new QRious({ value: cardLink, size: 1000, level: "H", padding: 40 });
-            const a = document.createElement("a");
-            a.href = qr.toDataURL("image/png");
-            a.download = `${item.id}-qr.png`;
-            a.click();
-          };
-
-          div.querySelector(".copy-btn").onclick = async () => {
-            await navigator.clipboard.writeText(cardLink);
-            alert(`Copied NFC link for ${item.id}`);
-          };
-
-          div.querySelector(".toggle-btn").onclick = async () => {
-            await updateDoc(doc(db, "cards", item.id), { active: !item.active });
-            loadCards();
-          };
-
-          div.querySelector(".del-btn").onclick = async () => {
-            if (confirm(`Delete ${item.id}? Any printed QR using this ID will stop working.`)) {
-              await deleteDoc(doc(db, "cards", item.id));
-              loadCards();
-            }
-          };
-
-          listEl.appendChild(div);
+        await updateDoc(doc(db, "cards", editingCardId), {
+          clientName,
+          targetUrl,
+          useHub: modalHubMode,
+          hubButtons
         });
-      }
+
+        closeEditModal();
+        loadCards();
+      };
     }
+
+    function showCustomerMessage(title, msg) {
+      document.getElementById("custSpinner").classList.add("hidden");
+      document.getElementById("custStatusTitle").textContent = title;
+      document.getElementById("custStatusMsg").textContent = msg;
+    }
+
+    async function loadCards() {
+      const snap = await getDocs(collection(db, "cards"));
+      allCards = [];
+      let scanSum = 0;
+      let activeSum = 0;
+
+      snap.forEach((d) => {
+        const data = d.data();
+        scanSum += data.scans || 0;
+        if (data.active && (cleanUrl(data.targetUrl) || (data.useHub && data.hubButtons?.length))) activeSum++;
+        allCards.push({ id: d.id, ...data });
+      });
+
+      allCards.sort((a, b) => a.id.localeCompare(b.id));
+      document.getElementById("totalCards").textContent = allCards.length;
+      document.getElementById("navCardCount").textContent = allCards.length;
+      document.getElementById("totalScans").textContent = scanSum;
+      document.getElementById("activeCardsCount").textContent = activeSum;
+      renderCardsList();
+    }
+
+    window.renderCardsList = function() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      const listEl = document.getElementById("cardsList");
+      const filtered = allCards.filter(c =>
+        c.id.toLowerCase().includes(q) || (c.clientName || "").toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-slate-200">No matching cards found. Tap "+ Create / Bulk" above to make one.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((item) => {
+        const cardLink = `${baseUrl}?c=${encodeURIComponent(item.id)}`;
+        const lastTime = item.lastScanned?.toDate ? item.lastScanned.toDate().toLocaleString() : "Never";
+        const cleanedTarget = cleanUrl(item.targetUrl);
+        const isLinked = item.useHub ? (item.hubButtons?.length > 0) : Boolean(cleanedTarget);
+
+        const statusBadge = !item.active
+          ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">Paused</span>`
+          : isLinked
+            ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">● Active</span>`
+            : `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Blank / Unlinked</span>`;
+
+        const destinationSummary = item.useHub
+          ? `🎛️ Choice Hub (${item.hubButtons?.length || 0} buttons)`
+          : (cleanedTarget || "No link assigned yet");
+
+        return `
+          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="mono font-extrabold text-sm bg-[#0B1120] text-white px-3 py-1 rounded-lg">${escapeHtml(item.id)}</span>
+                ${statusBadge}
+              </div>
+              <div class="text-xs font-semibold text-slate-500">Scans: <strong class="text-slate-900">${item.scans || 0}</strong></div>
+            </div>
+
+            <div>
+              <div class="font-bold text-slate-900 text-base">${escapeHtml(item.clientName || "Unnamed Client")}</div>
+              <div class="text-xs text-slate-600 truncate mt-0.5">→ ${escapeHtml(destinationSummary)}</div>
+              <div class="text-[11px] mono text-blue-600 truncate mt-1">${escapeHtml(cardLink)}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Last scan: ${escapeHtml(lastTime)}</div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+              <button onclick="openEditModal('${escapeHtml(item.id)}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl">
+                ${isLinked ? "Edit Link" : "+ Link Card"}
+              </button>
+              <button onclick="downloadCardPrintPNG('${escapeHtml(item.id)}')" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-3 rounded-xl">
+                ↓ 300 DPI QR
+              </button>
+              <button onclick="copyNfcLink('${escapeHtml(cardLink)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold py-2.5 px-3 rounded-xl">
+                Copy Link
+              </button>
+              <button onclick="toggleCardActive('${escapeHtml(item.id)}', ${Boolean(item.active)})" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold py-2.5 px-3 rounded-xl">
+                ${item.active ? "Pause" : "Activate"}
+              </button>
+              <button onclick="deleteCard('${escapeHtml(item.id)}')" class="col-span-2 sm:col-span-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold py-2.5 px-3 rounded-xl">
+                Delete
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    window.switchTab = function(tab) {
+      document.getElementById("panelCards").classList.toggle("hidden", tab !== "cards");
+      document.getElementById("panelCreate").classList.toggle("hidden", tab !== "create");
+      document.getElementById("tabCardsBtn").className = tab === "cards"
+        ? "px-3 py-1.5 rounded-full text-xs font-bold bg-blue-600 text-white"
+        : "px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300";
+      document.getElementById("tabCreateBtn").className = tab === "create"
+        ? "px-3 py-1.5 rounded-full text-xs font-bold bg-blue-600 text-white"
+        : "px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300";
+    };
+
+    window.setGenMode = function(mode) {
+      document.getElementById("singleForm").classList.toggle("hidden", mode !== "single");
+      document.getElementById("bulkForm").classList.toggle("hidden", mode !== "bulk");
+      document.getElementById("modeSingleBtn").className = mode === "single" ? "px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm" : "px-3 py-1.5 rounded-lg text-slate-500";
+      document.getElementById("modeBulkBtn").className = mode === "bulk" ? "px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm" : "px-3 py-1.5 rounded-lg text-slate-500";
+    };
+
+    window.generateRandomCode = function() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      document.getElementById("singleIdInput").value = code;
+      updateStudioPreview();
+    };
+
+    window.updateStudioPreview = function() {
+      const id = (document.getElementById("singleIdInput").value.trim() || "card001");
+      const header = document.getElementById("printHeaderInput").value.trim();
+      const fg = document.getElementById("qrFgInput").value;
+      const bg = document.getElementById("qrBgInput").value;
+
+      document.getElementById("studioCardBox").style.backgroundColor = bg;
+      document.getElementById("studioHeaderOut").textContent = header;
+      document.getElementById("studioHeaderOut").style.color = fg;
+      document.getElementById("studioCodeOut").textContent = id.toUpperCase();
+      document.getElementById("studioCodeOut").style.color = fg;
+
+      new QRious({
+        element: document.getElementById("studioQrCanvas"),
+        value: `${baseUrl}?c=${encodeURIComponent(id)}`,
+        size: 160,
+        level: "H",
+        foreground: fg,
+        background: bg
+      });
+    };
+
+    function render300DpiPrintPng(cardId, headerText, fgColor, bgColor) {
+      const qrCanvas = document.createElement("canvas");
+      new QRious({
+        element: qrCanvas,
+        value: `${baseUrl}?c=${encodeURIComponent(cardId)}`,
+        size: 720,
+        level: "H",
+        foreground: fgColor || "#0B1120",
+        background: bgColor || "#FFFFFF"
+      });
+
+      const out = document.createElement("canvas");
+      out.width = 900;
+      out.height = 1080;
+      const ctx = out.getContext("2d");
+
+      ctx.fillStyle = bgColor || "#FFFFFF";
+      ctx.fillRect(0, 0, out.width, out.height);
+
+      ctx.fillStyle = fgColor || "#0B1120";
+      ctx.textAlign = "center";
+
+      if (headerText) {
+        ctx.font = "800 38px Inter, sans-serif";
+        ctx.fillText(headerText.toUpperCase(), out.width / 2, 105);
+      }
+
+      ctx.drawImage(qrCanvas, 90, 165, 720, 720);
+
+      ctx.font = "700 44px monospace";
+      ctx.fillText(cardId.toUpperCase(), out.width / 2, 980);
+
+      const a = document.createElement("a");
+      a.href = out.toDataURL("image/png");
+      a.download = `${cardId}-300DPI.png`;
+      a.click();
+    }
+
+    window.downloadCustomPreviewPNG = function() {
+      const id = document.getElementById("singleIdInput").value.trim() || "card001";
+      const header = document.getElementById("printHeaderInput").value.trim();
+      const fg = document.getElementById("qrFgInput").value;
+      const bg = document.getElementById("qrBgInput").value;
+      render300DpiPrintPng(id, header, fg, bg);
+    };
+
+    window.downloadCardPrintPNG = function(id) {
+      const header = document.getElementById("printHeaderInput")?.value.trim() || "REVIEW US ON GOOGLE";
+      const fg = document.getElementById("qrFgInput")?.value || "#0B1120";
+      const bg = document.getElementById("qrBgInput")?.value || "#FFFFFF";
+      render300DpiPrintPng(id, header, fg, bg);
+    };
+
+    window.copyNfcLink = async function(link) {
+      await navigator.clipboard.writeText(link);
+      alert(`Copied NFC link:\n${link}`);
+    };
+
+    window.toggleCardActive = async function(id, current) {
+      await updateDoc(doc(db, "cards", id), { active: !current });
+      loadCards();
+    };
+
+    window.deleteCard = async function(id) {
+      if (confirm(`Delete ${id}? Any printed QR using this ID will stop working.`)) {
+        await deleteDoc(doc(db, "cards", id));
+        loadCards();
+      }
+    };
+
+    window.openEditModal = function(id) {
+      const card = allCards.find(c => c.id === id);
+      if (!card) return;
+      editingCardId = id;
+      document.getElementById("modalCardId").textContent = id;
+      document.getElementById("modalClientName").value = card.clientName || "";
+      document.getElementById("modalTargetUrl").value = cleanUrl(card.targetUrl);
+
+      const container = document.getElementById("hubRowsContainer");
+      container.innerHTML = "";
+      const existingButtons = Array.isArray(card.hubButtons) && card.hubButtons.length > 0
+        ? card.hubButtons
+        : [
+            { label: "⭐ Leave a Google Review", url: cleanUrl(card.targetUrl) },
+            { label: "💬 Chat on WhatsApp", url: "" }
+          ];
+      existingButtons.forEach(b => addHubButtonRow(b.label, b.url));
+
+      setModalHubMode(Boolean(card.useHub));
+      document.getElementById("editModal").classList.remove("hidden");
+    };
+
+    window.setModalHubMode = function(isHub) {
+      modalHubMode = isHub;
+      document.getElementById("modalSingleWrap").classList.toggle("hidden", isHub);
+      document.getElementById("modalHubWrap").classList.toggle("hidden", !isHub);
+      document.getElementById("hubModeDirectBtn").className = !isHub ? "py-2 rounded-lg bg-white text-slate-900 shadow-sm" : "py-2 rounded-lg text-slate-500";
+      document.getElementById("hubModeMultiBtn").className = isHub ? "py-2 rounded-lg bg-white text-slate-900 shadow-sm" : "py-2 rounded-lg text-slate-500";
+    };
+
+    window.addHubButtonRow = function(label = "", url = "") {
+      const row = document.createElement("div");
+      row.className = "hub-btn-row grid grid-cols-12 gap-1.5 items-center";
+      row.innerHTML = `
+        <input type="text" class="hub-label col-span-5 border border-slate-200 rounded-lg px-2.5 py-2 text-xs" placeholder="Button Label" value="${escapeHtml(label)}" />
+        <input type="url" class="hub-url col-span-6 border border-slate-200 rounded-lg px-2.5 py-2 text-xs mono" placeholder="https://..." value="${escapeHtml(url)}" />
+        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-red-500 font-bold text-xs">✕</button>
+      `;
+      document.getElementById("hubRowsContainer").appendChild(row);
+    };
+
+    window.applyPreset = function(prefix) {
+      document.getElementById("modalTargetUrl").value = prefix;
+      document.getElementById("modalTargetUrl").focus();
+    };
+
+    window.closeEditModal = function() {
+      editingCardId = null;
+      document.getElementById("editModal").classList.add("hidden");
+    };
   </script>
 </body>
 </html>
