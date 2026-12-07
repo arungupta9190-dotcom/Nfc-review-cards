@@ -2,94 +2,421 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TapLink QR — Dynamic NFC & QR Manager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TapLink QR — Dynamic NFC & QR Studio</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #f1f5f9; color: #0f172a; }
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --navy: #0b1120;
+      --navy-soft: #131c31;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --danger: #ef4444;
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
     .hidden { display: none !important; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 
-    /* Customer View */
-    .cust-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: #0b1120; color: #fff; }
-    .cust-box { width: 100%; max-width: 420px; background: #111827; border: 1px solid #1e293b; border-radius: 24px; padding: 28px 22px; text-align: center; }
-    .hub-box { width: 100%; max-width: 440px; background: #fff; color: #0f172a; border-radius: 24px; padding: 28px 22px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
-    .hub-avatar { width: 52px; height: 52px; border-radius: 16px; background: #2563eb; color: #fff; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
-    .hub-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 15px 18px; border-radius: 14px; text-decoration: none; font-weight: 700; font-size: 15px; margin-bottom: 10px; background: #f1f5f9; color: #0f172a; border: 1px solid #e2e8f0; }
-    .hub-btn.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    /* Smooth Animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
-    /* Navbar & Layout */
-    .topbar { position: sticky; top: 0; z-index: 30; background: #0b1120; color: #fff; padding: 12px 16px; border-bottom: 1px solid #1e293b; }
-    .topbar-inner { max-width: 820px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .brand { font-weight: 800; font-size: 17px; display: flex; align-items: center; gap: 8px; }
-    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: #3b82f6; }
-    .nav-btns { display: flex; gap: 6px; }
-    .nav-btn { background: #1e293b; color: #cbd5e1; border: none; border-radius: 99px; padding: 7px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .nav-btn.active { background: #2563eb; color: #fff; }
-    .nav-btn.danger { color: #fca5a5; }
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(11, 17, 32, 0.3);
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .container { max-width: 820px; margin: 0 auto; padding: 16px; }
-    .card { background: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
-    .stat { background: #fff; border-radius: 16px; padding: 14px; text-align: center; border: 1px solid #e2e8f0; }
-    .stat-val { font-size: 22px; font-weight: 800; color: #2563eb; }
-    .stat-lbl { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-top: 2px; }
+    /* ==================== CUSTOMER VIEW ==================== */
+    .cust-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #172554 0%, #0b1120 70%);
+      color: #fff;
+    }
+    .cust-box {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 28px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+    }
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 3.5px solid rgba(59, 130, 246, 0.25);
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    input, select { width: 100%; padding: 11px 13px; border-radius: 11px; border: 1px solid #cbd5e1; font-size: 14px; margin-bottom: 10px; background: #f8fafc; color: #0f172a; }
-    input:focus { outline: none; border-color: #2563eb; background: #fff; }
-    label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 4px; }
+    .hub-box {
+      width: 100%;
+      max-width: 430px;
+      background: #fff;
+      color: var(--text);
+      border-radius: 28px;
+      padding: 30px 22px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
+    }
+    .hub-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+    .hub-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 16px 18px;
+      border-radius: 16px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .hub-btn:active { transform: scale(0.98); }
+    .hub-btn.primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      border: none;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+    }
 
-    .btn { width: 100%; padding: 11px 14px; border-radius: 11px; border: none; font-size: 13px; font-weight: 700; cursor: pointer; background: #2563eb; color: #fff; }
-    .btn-dark { background: #0b1120; color: #fff; }
-    .btn-light { background: #f1f5f9; color: #0f172a; border: 1px solid #e2e8f0; }
+    /* ==================== TOP NAVBAR ==================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .topbar-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    .nav-btns { display: flex; gap: 6px; align-items: center; }
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      border: none;
+      border-radius: 99px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .nav-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4); }
+    .nav-btn.danger { color: #fda4af; background: rgba(239, 68, 68, 0.12); }
+
+    /* ==================== MAIN CONTAINER & CARDS ==================== */
+    .container { max-width: 820px; margin: 0 auto; padding: 18px 16px 80px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .stat {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 15px 10px;
+      text-align: center;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    .stat-val { font-size: 23px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+    .stat-val.blue { color: var(--primary); }
+    .stat-val.green { color: var(--success); }
+    .stat-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 3px; }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border);
+      font-size: 14px;
+      margin-bottom: 12px;
+      background: #f8fafc;
+      color: var(--text);
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 13px;
+      border: none;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-dark { background: var(--navy); color: #fff; }
+    .btn-light { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+    .btn-blue-soft { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .btn-green { background: #16a34a; color: #fff; }
-    .btn-red { background: #fee2e2; color: #dc2626; }
+    .btn-red { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
 
-    .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
-    @media (min-width: 600px) { .btn-grid { grid-template-columns: repeat(5, 1fr); } }
+    /* Card Action Grid */
+    .nfc-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin: 10px 0 12px;
+    }
+    .nfc-url {
+      font-size: 11.5px;
+      color: var(--primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .copy-pill {
+      shrink: 0;
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease;
+    }
+    .copy-pill:active { transform: scale(0.95); }
 
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; }
-    .b-active { background: #dcfce7; color: #166534; }
-    .b-blank { background: #fef3c7; color: #92400e; }
-    .b-paused { background: #fee2e2; color: #991b1b; }
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 600px) {
+      .action-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-active { background: #dcfce7; color: #15803d; }
+    .b-blank { background: #fef3c7; color: #b45309; }
+    .b-paused { background: #fee2e2; color: #b91c1c; }
 
     /* Modal */
-    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.75); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-    .modal { background: #fff; width: 100%; max-width: 480px; border-radius: 22px; padding: 20px; max-height: 90vh; overflow-y: auto; }
-    .hub-row { display: grid; grid-template-columns: 1fr 1.3fr 34px; gap: 6px; margin-bottom: 8px; }
-    .hub-row input { margin-bottom: 0; padding: 9px; font-size: 13px; }
-    .hub-row button { padding: 0; border-radius: 9px; border: none; background: #fee2e2; color: #dc2626; font-weight: 800; cursor: pointer; }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 470px;
+      border-radius: 24px;
+      padding: 22px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
+      animation: fadeSlideUp 0.22s ease;
+    }
+    .hub-row {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 36px;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .hub-row input { margin-bottom: 0; padding: 10px; font-size: 13px; }
+    .hub-row button {
+      padding: 0;
+      border-radius: 10px;
+      border: none;
+      background: #fee2e2;
+      color: #dc2626;
+      font-weight: 800;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
+  <div id="toast">Copied!</div>
+
   <!-- 1. CUSTOMER SCREEN (?c=card001) -->
   <div id="customerView" class="cust-wrap hidden">
-    <div id="custStatusBox" class="cust-box">
-      <h2 id="custTitle" style="margin:0 0 8px;">Opening Link...</h2>
+    <div id="custStatusBox" class="cust-box animate-in">
+      <div id="custSpinner" class="spinner"></div>
+      <h2 id="custTitle" style="margin:0 0 6px; font-size:20px;">Opening Link...</h2>
       <p id="custMsg" style="margin:0; color:#94a3b8; font-size:14px;">Please wait a moment.</p>
     </div>
 
-    <div id="custHubBox" class="hub-box hidden">
+    <div id="custHubBox" class="hub-box hidden animate-in">
       <div class="hub-avatar" id="hubInitial">★</div>
-      <h2 id="hubTitle" style="text-align:center; margin:0 0 4px; font-size:22px;">Welcome</h2>
-      <p style="text-align:center; color:#64748b; font-size:13px; margin:0 0 20px;">Tap an option below</p>
+      <h2 id="hubTitle" style="text-align:center; margin:0 0 4px; font-size:22px; font-weight:800;">Welcome</h2>
+      <p style="text-align:center; color:#64748b; font-size:13px; margin:0 0 20px;">Choose an option below</p>
       <div id="hubLinks"></div>
     </div>
   </div>
 
   <!-- 2. ADMIN LOGIN -->
   <div id="loginView" class="cust-wrap hidden">
-    <div class="cust-box" style="text-align:left;">
-      <h2 style="margin:0 0 4px;">Admin Login</h2>
-      <p style="margin:0 0 16px; color:#94a3b8; font-size:13px;">Sign in to manage your NFC & QR cards</p>
-      <div id="loginError" style="color:#f87171; font-size:13px; margin-bottom:10px;"></div>
+    <div class="cust-box animate-in" style="text-align:left;">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:18px;">
+        <div class="brand-badge">▣</div>
+        <div>
+          <h2 style="margin:0; font-size:19px;">TapLink Studio</h2>
+          <p style="margin:0; color:#94a3b8; font-size:12px;">Sign in to manage NFC & QR cards</p>
+        </div>
+      </div>
+      <div id="loginError" style="color:#fca5a5; font-size:12.5px; margin-bottom:10px;"></div>
       <label style="color:#94a3b8;">Admin Email</label>
-      <input id="email" type="email" placeholder="arungupta9190@gmail.com" />
+      <input id="email" type="email" placeholder="arungupta9190@gmail.com" style="background:#0f172a; border-color:#1e293b; color:#fff;" />
       <label style="color:#94a3b8;">Password</label>
-      <input id="password" type="password" placeholder="Password" />
-      <button id="loginBtn" class="btn" style="margin-top:4px;">Sign In</button>
+      <input id="password" type="password" placeholder="••••••••" style="background:#0f172a; border-color:#1e293b; color:#fff;" />
+      <button id="loginBtn" class="btn" style="margin-top:4px; padding:13px;">Sign In</button>
     </div>
   </div>
 
@@ -97,66 +424,78 @@
   <div id="adminView" class="hidden">
     <div class="topbar">
       <div class="topbar-inner">
-        <div class="brand"><span class="brand-dot"></span> TapLink Studio</div>
+        <div class="brand">
+          <span class="brand-badge">▣</span>
+          <span>TapLink<span style="color:#60a5fa;">QR</span></span>
+        </div>
         <div class="nav-btns">
           <button id="tabCards" class="nav-btn active">Cards (<span id="navCount">0</span>)</button>
-          <button id="tabCreate" class="nav-btn">+ Create / Print</button>
-          <button id="logoutBtn" class="nav-btn danger">Log Out</button>
+          <button id="tabCreate" class="nav-btn">+ New Card</button>
+          <button id="logoutBtn" class="nav-btn danger">Exit</button>
         </div>
       </div>
     </div>
 
     <div class="container">
+      <!-- Stats -->
       <div class="stats">
-        <div class="stat"><div class="stat-val" id="totalCards">0</div><div class="stat-lbl">Total Cards</div></div>
-        <div class="stat"><div class="stat-val" id="totalScans">0</div><div class="stat-lbl">Total Scans</div></div>
-        <div class="stat"><div class="stat-val" id="activeCards">0</div><div class="stat-lbl">Linked</div></div>
+        <div class="stat">
+          <div class="stat-val" id="totalCards">0</div>
+          <div class="stat-lbl">Total Cards</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val blue" id="totalScans">0</div>
+          <div class="stat-lbl">Total Scans</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val green" id="activeCards">0</div>
+          <div class="stat-lbl">Active</div>
+        </div>
       </div>
 
       <!-- TAB 1: MANAGE CARDS -->
-      <div id="panelCards">
-        <input id="searchBox" type="text" placeholder="Search card ID (e.g. card001) or shop name..." />
+      <div id="panelCards" class="animate-in">
+        <input id="searchBox" type="text" placeholder="🔍 Search card ID (e.g. card001) or shop name..." style="background:#fff;" />
         <div id="cardsList"></div>
       </div>
 
-      <!-- TAB 2: CREATE & 300 DPI PRINT STUDIO -->
-      <div id="panelCreate" class="hidden">
+      <!-- TAB 2: CREATE CARDS -->
+      <div id="panelCreate" class="hidden animate-in">
         <div class="card">
-          <h3 style="margin:0 0 12px;">Create Single Custom Card</h3>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <h3 style="margin:0 0 4px; font-size:16px;">Create Single Custom Card</h3>
+          <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">Create an active card or leave the link empty to assign later.</p>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
             <div>
-              <label>Card ID (e.g. card002)</label>
-              <input id="newCardId" type="text" placeholder="card002" />
+              <label>Card ID</label>
+              <input id="newCardId" type="text" placeholder="e.g. card002" />
             </div>
             <div>
               <label>Shop / Client Name</label>
               <input id="newClientName" type="text" placeholder="Decathlon Dehradun" />
             </div>
           </div>
-          <label>Destination URL (Optional — can add later)</label>
+          <label>Destination URL (Optional)</label>
           <input id="newTargetUrl" type="url" placeholder="https://g.page/r/... or https://wa.me/91..." />
           <button id="createSingleBtn" class="btn">Create Card</button>
         </div>
 
         <div class="card">
-          <h3 style="margin:0 0 12px;">Bulk Generate Blank Cards (For Printing)</h3>
+          <h3 style="margin:0 0 4px; font-size:16px;">Bulk Generate Blank Cards</h3>
+          <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">Create unlinked cards in bulk for pre-printing.</p>
           <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
             <div><label>Prefix</label><input id="prefixInput" type="text" value="card" /></div>
             <div><label>Start #</label><input id="startNumInput" type="number" value="1" min="1" /></div>
-            <div><label>How Many</label><input id="countInput" type="number" value="5" min="1" max="50" /></div>
+            <div><label>Count</label><input id="countInput" type="number" value="5" min="1" max="50" /></div>
           </div>
           <button id="generateBtn" class="btn btn-dark">Generate Blank Batch</button>
         </div>
 
-        <div class="card" style="background:#0b1120; color:#fff;">
-          <h3 style="margin:0 0 10px; color:#60a5fa;">300 DPI Print Card Settings</h3>
-          <label style="color:#94a3b8;">Print Header Text (Appears above QR)</label>
-          <input id="printHeader" type="text" value="REVIEW US ON GOOGLE" />
+        <div class="card">
+          <h3 style="margin:0 0 10px; font-size:15px;">QR Color Settings</h3>
           <div style="display:flex; gap:12px;">
-            <div style="flex:1;"><label style="color:#94a3b8;">QR Color</label><input id="qrFg" type="color" value="#0b1120" style="height:42px; padding:2px;" /></div>
-            <div style="flex:1;"><label style="color:#94a3b8;">Card Background</label><input id="qrBg" type="color" value="#ffffff" style="height:42px; padding:2px;" /></div>
+            <div style="flex:1;"><label>QR Dots Color</label><input id="qrFg" type="color" value="#0b1120" style="height:44px; padding:3px;" /></div>
+            <div style="flex:1;"><label>QR Background</label><input id="qrBg" type="color" value="#ffffff" style="height:44px; padding:3px;" /></div>
           </div>
-          <p style="font-size:12px; color:#94a3b8; margin:4px 0 0;">These colors & header are automatically applied whenever you tap "300 DPI QR" on any card.</p>
         </div>
       </div>
     </div>
@@ -165,34 +504,34 @@
   <!-- 4. EDIT / MULTI-BUTTON MODAL -->
   <div id="editModal" class="modal-bg hidden">
     <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <strong class="mono" id="modalIdTitle" style="font-size:16px;">card001</strong>
-        <button id="closeModalBtn" style="background:none; border:none; font-size:18px; font-weight:800; cursor:pointer;">✕</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <span class="mono" id="modalIdTitle" style="font-size:15px; font-weight:800; background:#eff6ff; color:#1d4ed8; padding:5px 11px; border-radius:9px;">card001</span>
+        <button id="closeModalBtn" style="background:#f1f5f9; border:none; width:32px; height:32px; border-radius:50%; font-size:15px; font-weight:800; cursor:pointer;">✕</button>
       </div>
 
       <label>Shop / Client Name</label>
       <input id="modalName" type="text" placeholder="e.g. Decathlon Dehradun" />
 
-      <label>Customer Mode</label>
+      <label>When Customer Scans / Taps</label>
       <select id="modalMode">
-        <option value="direct">⚡ Instant Redirect (Single Link)</option>
-        <option value="hub">🎛️ Choice Page (Multiple Buttons)</option>
+        <option value="direct">⚡ Open Single Link Directly</option>
+        <option value="hub">🎛️ Show Multi-Button Choice Page</option>
       </select>
 
       <div id="directSection">
-        <label>Target Link</label>
+        <label>Destination URL</label>
         <input id="modalUrl" type="url" placeholder="https://g.page/r/... or https://wa.me/91..." />
       </div>
 
       <div id="hubSection" class="hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <label style="margin:0;">Buttons Shown to Customer</label>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <label style="margin:0;">Choice Buttons</label>
           <button id="addHubBtn" type="button" style="background:none; border:none; color:#2563eb; font-weight:700; font-size:12px; cursor:pointer;">+ Add Button</button>
         </div>
         <div id="hubRows"></div>
       </div>
 
-      <div style="display:flex; gap:8px; margin-top:12px;">
+      <div style="display:flex; gap:8px; margin-top:14px;">
         <button id="saveModalBtn" class="btn btn-green">Save Changes</button>
         <button id="cancelModalBtn" class="btn btn-light">Cancel</button>
       </div>
@@ -224,6 +563,14 @@
     let cardsCache = [];
     let currentEditId = null;
 
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
     function cleanUrl(raw) {
       let str = String(raw || "").trim();
       const md = str.match(/\[.*?\]\((https?:\/\/[^\s)]+)\)/i);
@@ -245,6 +592,7 @@
           const ref = doc(db, "cards", cardIdParam);
           const snap = await getDoc(ref);
           if (!snap.exists()) {
+            document.getElementById("custSpinner").classList.add("hidden");
             document.getElementById("custTitle").textContent = "Card Not Found";
             document.getElementById("custMsg").textContent = "This card ID is not registered.";
             return;
@@ -255,14 +603,14 @@
           const buttons = Array.isArray(data.hubButtons) ? data.hubButtons.filter(b => cleanUrl(b.url)) : [];
 
           if (!data.active || (!data.useHub && !target) || (data.useHub && buttons.length === 0)) {
+            document.getElementById("custSpinner").classList.add("hidden");
             document.getElementById("custTitle").textContent = "Card Not Activated Yet";
             document.getElementById("custMsg").textContent = "Please contact the card provider to activate this card.";
             return;
           }
 
-          try {
-            await updateDoc(ref, { scans: increment(1), lastScanned: serverTimestamp() });
-          } catch (e) { /* ignore rule warning if any */ }
+          // Fire scan count update without blocking redirect speed
+          updateDoc(ref, { scans: increment(1), lastScanned: serverTimestamp() }).catch(() => {});
 
           if (data.useHub && buttons.length > 0) {
             document.getElementById("custStatusBox").classList.add("hidden");
@@ -281,6 +629,7 @@
 
           window.location.replace(target);
         } catch (err) {
+          document.getElementById("custSpinner").classList.add("hidden");
           document.getElementById("custTitle").textContent = "Connection Error";
           document.getElementById("custMsg").textContent = "Please tap or scan the card again.";
         }
@@ -311,7 +660,6 @@
 
       document.getElementById("logoutBtn").onclick = () => signOut(auth);
 
-      // Tabs
       document.getElementById("tabCards").onclick = () => {
         document.getElementById("panelCards").classList.remove("hidden");
         document.getElementById("panelCreate").classList.add("hidden");
@@ -333,11 +681,11 @@
         const id = document.getElementById("newCardId").value.trim();
         const clientName = document.getElementById("newClientName").value.trim();
         const targetUrl = cleanUrl(document.getElementById("newTargetUrl").value);
-        if (!id) return alert("Enter a Card ID first (e.g. card002).");
+        if (!id) return showToast("Enter a Card ID first");
 
         const ref = doc(db, "cards", id);
         const exists = await getDoc(ref);
-        if (exists.exists()) return alert(`Card "${id}" already exists!`);
+        if (exists.exists()) return showToast(`"${id}" already exists!`);
 
         await setDoc(ref, {
           clientName,
@@ -353,6 +701,7 @@
         document.getElementById("newCardId").value = "";
         document.getElementById("newClientName").value = "";
         document.getElementById("newTargetUrl").value = "";
+        showToast(`Created ${id}`);
         await loadCards();
         document.getElementById("tabCards").click();
       };
@@ -381,6 +730,7 @@
             });
           }
         }
+        showToast(`Generated ${count} cards`);
         await loadCards();
         document.getElementById("tabCards").click();
       };
@@ -417,6 +767,7 @@
         });
 
         document.getElementById("editModal").classList.add("hidden");
+        showToast(`Saved ${currentEditId}`);
         loadCards();
       };
     }
@@ -454,36 +805,25 @@
       document.getElementById("editModal").classList.remove("hidden");
     }
 
-    function download300DpiQr(cardId, cardLink) {
-      const header = (document.getElementById("printHeader")?.value || "REVIEW US ON GOOGLE").trim();
+    // Downloads ONLY the crisp, high-res QR code with zero extra text around it
+    function downloadCleanQr(cardId, cardLink) {
       const fg = document.getElementById("qrFg")?.value || "#0b1120";
       const bg = document.getElementById("qrBg")?.value || "#ffffff";
 
-      const qrCanvas = document.createElement("canvas");
-      new QRious({ element: qrCanvas, value: cardLink, size: 720, level: "H", foreground: fg, background: bg });
-
-      const out = document.createElement("canvas");
-      out.width = 900;
-      out.height = 1080;
-      const ctx = out.getContext("2d");
-
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, out.width, out.height);
-      ctx.fillStyle = fg;
-      ctx.textAlign = "center";
-
-      if (header) {
-        ctx.font = "800 38px sans-serif";
-        ctx.fillText(header.toUpperCase(), 450, 105);
-      }
-      ctx.drawImage(qrCanvas, 90, 165, 720, 720);
-      ctx.font = "700 44px monospace";
-      ctx.fillText(cardId.toUpperCase(), 450, 980);
+      const qr = new QRious({
+        value: cardLink,
+        size: 1000,
+        level: "H",
+        padding: 48,
+        foreground: fg,
+        background: bg
+      });
 
       const a = document.createElement("a");
-      a.href = out.toDataURL("image/png");
-      a.download = `${cardId}-300DPI.png`;
+      a.href = qr.toDataURL("image/png");
+      a.download = `${cardId}-qr.png`;
       a.click();
+      showToast(`Downloaded ${cardId}-qr.png`);
     }
 
     async function loadCards() {
@@ -518,7 +858,7 @@
       );
 
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="card" style="text-align:center; color:#64748b;">No cards found. Tap "+ Create / Print" at the top to add cards.</div>`;
+        listEl.innerHTML = `<div class="card" style="text-align:center; color:var(--muted); padding:28px;">No cards found. Tap <strong>+ New Card</strong> above to create one.</div>`;
         return;
       }
 
@@ -529,47 +869,55 @@
         const isLinked = item.useHub ? (item.hubButtons?.length > 0) : Boolean(cleanedTarget);
 
         const badgeClass = !item.active ? "b-paused" : (isLinked ? "b-active" : "b-blank");
-        const badgeText = !item.active ? "Paused" : (isLinked ? "Active" : "Blank / Unlinked");
+        const badgeText = !item.active ? "Paused" : (isLinked ? "● Active" : "Unlinked");
         const destText = item.useHub
           ? `Choice Hub (${item.hubButtons?.length || 0} buttons)`
-          : (cleanedTarget || "No link assigned yet");
+          : (cleanedTarget || "No destination assigned yet");
 
         const div = document.createElement("div");
         div.className = "card";
         div.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <div>
+            <div style="display:flex; align-items:center; gap:8px;">
               <strong class="mono" style="font-size:15px;">${esc(item.id)}</strong>
               <span class="badge ${badgeClass}">${badgeText}</span>
             </div>
-            <span style="font-size:12px; color:#64748b;">Scans: <strong>${item.scans || 0}</strong></span>
+            <span style="font-size:12px; color:var(--muted);">Scans: <strong style="color:var(--text);">${item.scans || 0}</strong></span>
           </div>
-          <div style="font-weight:700; font-size:15px; margin-bottom:3px;">${esc(item.clientName || "Unnamed Client")}</div>
-          <div style="font-size:13px; color:#334155; word-break:break-all; margin-bottom:4px;">→ ${esc(destText)}</div>
-          <div class="mono" style="font-size:11px; color:#2563eb; word-break:break-all; margin-bottom:4px;">${esc(cardLink)}</div>
-          <div style="font-size:11px; color:#94a3b8;">Last scan: ${esc(lastTime)}</div>
-          <div class="btn-grid">
-            <button class="btn edit-btn">${isLinked ? "Edit Link" : "+ Link Card"}</button>
-            <button class="btn btn-dark qr-btn">300 DPI QR</button>
-            <button class="btn btn-light copy-btn">Copy Link</button>
-            <button class="btn btn-light toggle-btn">${item.active ? "Pause" : "Activate"}</button>
-            <button class="btn btn-red del-btn">Delete</button>
+
+          <div style="font-weight:700; font-size:16px; margin-bottom:2px;">${esc(item.clientName || "Unnamed Client")}</div>
+          <div style="font-size:13px; color:#334155; word-break:break-all;">→ ${esc(destText)}</div>
+
+          <div class="nfc-bar">
+            <span class="mono nfc-url">${esc(cardLink)}</span>
+            <button type="button" class="copy-pill copy-nfc-btn">Copy NFC Link</button>
+          </div>
+
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:10px;">Last scan: ${esc(lastTime)}</div>
+
+          <div class="action-grid">
+            <button type="button" class="btn edit-btn">${isLinked ? "Edit Link" : "+ Link Card"}</button>
+            <button type="button" class="btn btn-dark qr-btn">Download QR</button>
+            <button type="button" class="btn btn-light toggle-btn">${item.active ? "Pause" : "Activate"}</button>
+            <button type="button" class="btn btn-red del-btn">Delete</button>
           </div>
         `;
 
-        div.querySelector(".edit-btn").onclick = () => openEditModal(item);
-        div.querySelector(".qr-btn").onclick = () => download300DpiQr(item.id, cardLink);
-        div.querySelector(".copy-btn").onclick = async () => {
+        div.querySelector(".copy-nfc-btn").onclick = async () => {
           await navigator.clipboard.writeText(cardLink);
-          alert(`Copied NFC link:\n${cardLink}`);
+          showToast(`Copied NFC Link for ${item.id}`);
         };
+        div.querySelector(".edit-btn").onclick = () => openEditModal(item);
+        div.querySelector(".qr-btn").onclick = () => downloadCleanQr(item.id, cardLink);
         div.querySelector(".toggle-btn").onclick = async () => {
           await updateDoc(doc(db, "cards", item.id), { active: !item.active });
+          showToast(item.active ? `Paused ${item.id}` : `Activated ${item.id}`);
           loadCards();
         };
         div.querySelector(".del-btn").onclick = async () => {
           if (confirm(`Delete ${item.id}?`)) {
             await deleteDoc(doc(db, "cards", item.id));
+            showToast(`Deleted ${item.id}`);
             loadCards();
           }
         };
