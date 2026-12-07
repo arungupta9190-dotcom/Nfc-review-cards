@@ -1,12 +1,59 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NFC Review Card Manager</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+
+  <!-- INSTANT REDIRECT ENGINE (Runs immediately before loading heavy libraries) -->
+  <script>
+    (async function () {
+      const params = new URLSearchParams(window.location.search);
+      const cardId = params.get("c");
+      if (!cardId) return; // No ?c= param -> load Admin Panel normally
+
+      const projectId = "fir-config-23d46";
+      const docUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/cards/${encodeURIComponent(cardId)}`;
+
+      try {
+        const res = await fetch(docUrl);
+        if (!res.ok) return; // Fall back to UI message if card not found
+
+        const doc = await res.json();
+        const fields = doc.fields || {};
+        const isActive = fields.active?.booleanValue !== false;
+        let target = (fields.targetUrl?.stringValue || "").trim();
+
+        if (!isActive || !target) return; // Let fallback UI show "Card Not Activated Yet"
+
+        if (!/^https?:\/\//i.test(target)) {
+          target = "https://" + target;
+        }
+
+        // Update scan count & lastScanned in background without delaying redirect
+        const currentScans = parseInt(fields.scans?.integerValue || "0", 10);
+        const nowIso = new Date().toISOString();
+        fetch(`${docUrl}?updateMask.fieldPaths=scans&updateMask.fieldPaths=lastScanned`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fields: {
+              scans: { integerValue: String(currentScans + 1) },
+              lastScanned: { timestampValue: nowIso }
+            }
+          }),
+          keepalive: true
+        }).catch(() => {});
+
+        // Redirect immediately
+        window.location.replace(target);
+      } catch (e) {
+        // On network error, fall back to module handler
+      }
+    })();
+  </script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js" defer></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f3f4f6; color: #111827; padding: 16px; }
@@ -24,7 +71,7 @@
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
     .row > * { flex: 1; min-width: 120px; }
     .stats { display: flex; gap: 12px; margin-bottom: 16px; }
-    .stat-box { flex: 1; background: #fff; padding: 14px; border-radius: 12px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .stat-box { flex: 1; background: #fff; border-radius: 12px; padding: 14px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
     .stat-num { font-size: 24px; font-weight: 700; color: #2563eb; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; }
     .active { background: #dcfce7; color: #166534; }
@@ -38,7 +85,7 @@
 </head>
 <body>
 
-  <!-- CUSTOMER REDIRECT SCREEN -->
+  <!-- CUSTOMER REDIRECT SCREEN (Fallback if card is paused, unregistered, or slow) -->
   <div id="redirectView" class="card center-box hidden">
     <h2 id="redirectTitle">Opening Google Reviews...</h2>
     <p id="redirectMsg" class="muted">Please wait a moment.</p>
@@ -92,18 +139,14 @@
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================
-    // REPLACE THIS BLOCK WITH YOUR FIREBASE CONFIG
-    // =========================================================
-   const firebaseConfig = {
-  apiKey: "AIzaSyCp-Z7QaM1fADKTZx2UiCo0h94hFc2RI4I",
-  authDomain: "fir-config-23d46.firebaseapp.com",
-  projectId: "fir-config-23d46",
-  storageBucket: "fir-config-23d46.firebasestorage.app",
-  messagingSenderId: "27033303951",
-  appId: "1:27033303951:web:5bb7e5bf8938727003a9fa",
+    const firebaseConfig = {
+      apiKey: "AIzaSyCp-27QsMtFADKTZx2UiCo0h94hFc2RI4I",
+      authDomain: "fir-config-23d46.firebaseapp.com",
+      projectId: "fir-config-23d46",
+      storageBucket: "fir-config-23d46.firebasestorage.app",
+      messagingSenderId: "27033303951",
+      appId: "1:27033303951:web:5bb7e5bf8338727003a9fa"
     };
-    // =========================================================
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -127,7 +170,7 @@
         .replace(/"/g, "&quot;");
     }
 
-    // ---------------- CUSTOMER SCAN MODE ----------------
+    // CUSTOMER SCAN MODE (Fallback handler if instant redirect didn't already leave the page)
     if (cardIdParam) {
       document.getElementById("redirectView").classList.remove("hidden");
       (async () => {
@@ -146,11 +189,7 @@
             document.getElementById("redirectMsg").textContent = "Please contact the card provider to link this card.";
             return;
           }
-          try {
-            await updateDoc(ref, { scans: increment(1), lastScanned: serverTimestamp() });
-          } catch (e) {
-            console.warn("Scan count update skipped:", e);
-          }
+          updateDoc(ref, { scans: increment(1), lastScanned: serverTimestamp() }).catch(() => {});
           window.location.replace(target);
         } catch (err) {
           document.getElementById("redirectTitle").textContent = "Connection Error";
@@ -158,7 +197,7 @@
         }
       })();
     } else {
-      // ---------------- ADMIN PANEL MODE ----------------
+      // ADMIN PANEL MODE
       const loginView = document.getElementById("loginView");
       const adminView = document.getElementById("adminView");
 
@@ -301,3 +340,6 @@
   </script>
 </body>
 </html>
+
+
+     
