@@ -391,7 +391,7 @@
     }
     .copy-wifi-btn:active { transform: scale(0.94); }
 
-    /* Scroll-Down Bento Promo & Contact Card (Editable) */
+    /* Scroll-Down Bento Promo & Contact Card */
     .agency-bento {
       background: linear-gradient(145deg, rgba(22, 31, 51, 0.88) 0%, rgba(13, 19, 34, 0.94) 100%);
       border: 1px solid rgba(255, 255, 255, 0.1);
@@ -585,10 +585,10 @@
 
     .btn {
       width: 100%;
-      padding: 12px 14px;
+      padding: 11px 10px;
       border-radius: 13px;
       border: none;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
       background: var(--primary);
@@ -596,11 +596,12 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
     }
     .btn:active { transform: scale(0.97); }
     .btn-dark { background: var(--navy); color: #fff; }
+    .btn-blue-soft { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .btn-light { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
     .btn-green { background: #16a34a; color: #fff; }
     .btn-red { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
@@ -640,10 +641,10 @@
     .action-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      gap: 7px;
     }
-    @media (min-width: 600px) {
-      .action-grid { grid-template-columns: repeat(4, 1fr); }
+    @media (min-width: 640px) {
+      .action-grid { grid-template-columns: repeat(5, 1fr); }
     }
 
     .badge {
@@ -681,7 +682,7 @@
       background: #fff;
     }
 
-    /* Modal */
+    /* Modal & History Log */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -738,6 +739,32 @@
       color: #dc2626;
       font-weight: 800;
       cursor: pointer;
+    }
+
+    .log-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+    .log-item.admin-event {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+    .log-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+    .log-meta {
+      color: var(--muted);
+      font-size: 11.5px;
+      word-break: break-word;
     }
   </style>
 </head>
@@ -875,7 +902,6 @@
 
       <!-- TAB 2: CREATE CARDS & AGENCY FOOTER SETTINGS -->
       <div id="panelCreate" class="hidden animate-in">
-        <!-- Editable Bottom Contact Card Settings -->
         <div class="card" style="border: 1.5px solid #bfdbfe;">
           <h3 style="margin:0 0 4px; font-size:16px; color:#1d4ed8;">Your Contact Card (Bottom of All Hubs)</h3>
           <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">Shown when customers scroll down on any card so new shopkeepers can call or email you.</p>
@@ -994,6 +1020,30 @@
     </div>
   </div>
 
+  <!-- 5. AUDIT & SCAN HISTORY PROOF MODAL -->
+  <div id="historyModal" class="modal-bg hidden">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div>
+          <span class="mono" id="histIdTitle" style="font-size:15px; font-weight:800; background:#eff6ff; color:#1d4ed8; padding:4px 10px; border-radius:8px;">card001</span>
+          <span id="histClientTitle" style="font-weight:700; font-size:14px; margin-left:6px;"></span>
+        </div>
+        <button id="closeHistBtn" style="background:#f1f5f9; border:none; width:32px; height:32px; border-radius:50%; font-size:15px; font-weight:800; cursor:pointer;">✕</button>
+      </div>
+
+      <p style="margin:0 0 12px; font-size:12px; color:var(--muted);">
+        Timestamped proof of customer scans (phone model/OS, browser &amp; active destination) and admin updates.
+      </p>
+
+      <div id="histList" style="max-height:55vh; overflow-y:auto; margin-bottom:12px;"></div>
+
+      <div style="display:flex; gap:8px;">
+        <button id="copyProofBtn" class="btn btn-dark">Copy Proof Report</button>
+        <button id="closeHistBtnBottom" class="btn btn-light">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -1051,6 +1101,43 @@
 
     function esc(s) {
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // Parses smartphone model/OS & browser for proof history without infringing privacy
+    function getDeviceSummary() {
+      const ua = navigator.userAgent || "";
+      let os = "Unknown OS";
+      if (/Android/i.test(ua)) {
+        const m = ua.match(/Android\s([\d.]+)/i);
+        const modelMatch = ua.match(/;\s*([^;)]+)\s+Build\//i);
+        const model = modelMatch ? ` (${modelMatch[1].trim()})` : "";
+        os = `Android ${m ? m[1] : ""}${model}`.trim();
+      } else if (/iPhone|iPad/i.test(ua)) {
+        const m = ua.match(/OS\s([\d_]+)/i);
+        os = `iPhone / iOS ${m ? m[1].replace(/_/g, ".") : ""}`.trim();
+      } else if (/Windows/i.test(ua)) os = "Windows PC";
+      else if (/Mac OS X/i.test(ua)) os = "macOS";
+
+      let browser = "Browser";
+      if (/SamsungBrowser/i.test(ua)) browser = "Samsung Internet";
+      else if (/Edg/i.test(ua)) browser = "Edge";
+      else if (/CriOS|Chrome/i.test(ua)) browser = "Chrome";
+      else if (/Safari/i.test(ua)) browser = "Safari";
+
+      const screenRes = `${window.screen?.width || 0}×${window.screen?.height || 0}`;
+      const via = document.referrer ? `Ref: ${document.referrer}` : "Direct NFC Tap / Camera QR";
+      return `${os} • ${browser} • ${screenRes} • ${via}`;
+    }
+
+    function buildLogEntry(type, summary, existingLogs) {
+      const entry = {
+        type, // "scan" or "admin"
+        ts: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "medium" }),
+        iso: new Date().toISOString(),
+        summary
+      };
+      const prev = Array.isArray(existingLogs) ? existingLogs : [];
+      return [entry, ...prev].slice(0, 60); // Keep newest 60 entries per card
     }
 
     function resolveButtonVisuals(btnObj, isFirst) {
@@ -1164,7 +1251,21 @@
             return;
           }
 
-          updateDoc(ref, { scans: increment(1), lastScanned: serverTimestamp() }).catch(() => {});
+          // Record timestamped device + destination proof in history
+          const activeDestSummary = data.useHub
+            ? `Choice Hub (${buttons.length} links${hasUpi ? " + UPI" : ""}${hasWifi ? " + Wi-Fi" : ""})`
+            : target;
+          const updatedLogs = buildLogEntry(
+            "scan",
+            `Scanned → ${activeDestSummary} | ${getDeviceSummary()}`,
+            data.historyLogs
+          );
+
+          const logWrite = updateDoc(ref, {
+            scans: increment(1),
+            lastScanned: serverTimestamp(),
+            historyLogs: updatedLogs
+          }).catch(() => {});
 
           if (data.useHub && hasHubContent) {
             custWrap.classList.remove("center-mode");
@@ -1245,11 +1346,11 @@
               }
             }
 
-            // Populate bottom agency contact card
             renderAgencyFooter(cfgSnap && cfgSnap.exists() ? cfgSnap.data() : {});
             return;
           }
 
+          await Promise.race([logWrite, new Promise(r => setTimeout(r, 350))]);
           window.location.replace(target);
         } catch (err) {
           document.getElementById("custSpinner").classList.add("hidden");
@@ -1300,7 +1401,6 @@
 
       document.getElementById("searchBox").oninput = () => renderCards();
 
-      // Save Agency Contact Settings
       document.getElementById("saveAgencyBtn").onclick = async () => {
         const brandName = document.getElementById("cfgBrandName").value.trim();
         const phone = document.getElementById("cfgPhone").value.trim();
@@ -1320,6 +1420,12 @@
         const exists = await getDoc(ref);
         if (exists.exists()) return showToast(`"${id}" already exists!`);
 
+        const initLog = buildLogEntry(
+          "admin",
+          `Card created by ${auth.currentUser?.email || "Admin"} (${clientName || "Unnamed"})`,
+          []
+        );
+
         await setDoc(ref, {
           clientName,
           logoUrl,
@@ -1331,6 +1437,7 @@
           wifiPass: "",
           active: true,
           scans: 0,
+          historyLogs: initLog,
           createdAt: serverTimestamp(),
           lastScanned: null
         });
@@ -1366,6 +1473,7 @@
               wifiPass: "",
               active: true,
               scans: 0,
+              historyLogs: buildLogEntry("admin", "Blank card generated in batch", []),
               createdAt: serverTimestamp(),
               lastScanned: null
             });
@@ -1389,6 +1497,9 @@
       document.getElementById("closeModalBtn").onclick = () => document.getElementById("editModal").classList.add("hidden");
       document.getElementById("cancelModalBtn").onclick = () => document.getElementById("editModal").classList.add("hidden");
 
+      document.getElementById("closeHistBtn").onclick = () => document.getElementById("historyModal").classList.add("hidden");
+      document.getElementById("closeHistBtnBottom").onclick = () => document.getElementById("historyModal").classList.add("hidden");
+
       document.getElementById("saveModalBtn").onclick = async () => {
         if (!currentEditId) return;
         const clientName = document.getElementById("modalName").value.trim();
@@ -1408,6 +1519,16 @@
           if (label && url) hubButtons.push({ label, url, iconType, iconUrl });
         });
 
+        const existingItem = cardsCache.find(c => c.id === currentEditId);
+        const changeDesc = useHub
+          ? `Updated to Choice Hub (${hubButtons.length} buttons${upiId ? " + UPI" : ""}${wifiSsid ? " + Wi-Fi" : ""})`
+          : `Updated direct URL → ${targetUrl || "Empty"}`;
+        const updatedLogs = buildLogEntry(
+          "admin",
+          `${changeDesc} by ${auth.currentUser?.email || "Admin"}`,
+          existingItem?.historyLogs
+        );
+
         await updateDoc(doc(db, "cards", currentEditId), {
           clientName,
           logoUrl,
@@ -1416,7 +1537,8 @@
           hubButtons,
           upiId,
           wifiSsid,
-          wifiPass
+          wifiPass,
+          historyLogs: updatedLogs
         });
 
         document.getElementById("editModal").classList.add("hidden");
@@ -1516,6 +1638,41 @@
       document.getElementById("editModal").classList.remove("hidden");
     }
 
+    function openHistoryModal(item) {
+      document.getElementById("histIdTitle").textContent = item.id;
+      document.getElementById("histClientTitle").textContent = item.clientName || "Unnamed Client";
+      const listEl = document.getElementById("histList");
+      const logs = Array.isArray(item.historyLogs) ? item.historyLogs : [];
+
+      if (logs.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; padding:24px; color:var(--muted); font-size:13px;">No scan or edit logs recorded yet for this card. New scans and edits will appear here automatically.</div>`;
+      } else {
+        listEl.innerHTML = logs.map(l => {
+          const isAdmin = l.type === "admin";
+          return `
+            <div class="log-item ${isAdmin ? "admin-event" : ""}">
+              <div class="log-top">
+                <span>${isAdmin ? "🛠️ Admin Change" : "📱 Customer Scan"}</span>
+                <span style="font-size:11px; color:var(--muted);">${esc(l.ts || "")}</span>
+              </div>
+              <div class="log-meta">${esc(l.summary || "")}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("copyProofBtn").onclick = async () => {
+        const header = `AUDIT & SCAN PROOF REPORT\nCard ID: ${item.id} | Client: ${item.clientName || "N/A"} | Total Scans: ${item.scans || 0}\n----------------------------------------\n`;
+        const lines = logs.length
+          ? logs.map(l => `[${l.ts}] (${l.type.toUpperCase()}) ${l.summary}`).join("\n")
+          : "No events logged yet.";
+        await navigator.clipboard.writeText(header + lines);
+        showToast("Copied full proof report!");
+      };
+
+      document.getElementById("historyModal").classList.remove("hidden");
+    }
+
     function downloadCleanQr(cardId, cardLink) {
       const fg = document.getElementById("qrFg")?.value || "#0b1120";
       const bg = document.getElementById("qrBg")?.value || "#ffffff";
@@ -1598,6 +1755,8 @@
           ? `<img src="${esc(cleanedLogo)}" alt="" onerror="this.parentElement.textContent='${esc(initial)}'" />`
           : esc(initial);
 
+        const logCount = Array.isArray(item.historyLogs) ? item.historyLogs.length : 0;
+
         const div = document.createElement("div");
         div.className = "card";
         div.innerHTML = `
@@ -1626,6 +1785,7 @@
 
           <div class="action-grid">
             <button type="button" class="btn edit-btn">${isLinked ? "Edit Link" : "+ Link Card"}</button>
+            <button type="button" class="btn btn-blue-soft hist-btn">History (${logCount})</button>
             <button type="button" class="btn btn-dark qr-btn">Download QR</button>
             <button type="button" class="btn btn-light toggle-btn">${item.active ? "Pause" : "Activate"}</button>
             <button type="button" class="btn btn-red del-btn">Delete</button>
@@ -1637,10 +1797,17 @@
           showToast(`Copied NFC Link for ${item.id}`);
         };
         div.querySelector(".edit-btn").onclick = () => openEditModal(item);
+        div.querySelector(".hist-btn").onclick = () => openHistoryModal(item);
         div.querySelector(".qr-btn").onclick = () => downloadCleanQr(item.id, cardLink);
         div.querySelector(".toggle-btn").onclick = async () => {
-          await updateDoc(doc(db, "cards", item.id), { active: !item.active });
-          showToast(item.active ? `Paused ${item.id}` : `Activated ${item.id}`);
+          const nextState = !item.active;
+          const updatedLogs = buildLogEntry(
+            "admin",
+            `Card ${nextState ? "Activated" : "Paused"} by ${auth.currentUser?.email || "Admin"}`,
+            item.historyLogs
+          );
+          await updateDoc(doc(db, "cards", item.id), { active: nextState, historyLogs: updatedLogs });
+          showToast(nextState ? `Activated ${item.id}` : `Paused ${item.id}`);
           loadCards();
         };
         div.querySelector(".del-btn").onclick = async () => {
