@@ -470,7 +470,7 @@
       border: 1px solid rgba(16, 185, 129, 0.32);
     }
 
-    /* Customer Wi-Fi QR Popup Modal */
+    /* Customer Wi-Fi & UPI QR Popup Modals */
     .wifi-modal-bg {
       position: fixed;
       inset: 0;
@@ -507,6 +507,12 @@
       display: block;
       width: 210px;
       height: 210px;
+    }
+    .upi-modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
     }
 
     /* Scroll-Down Bento Promo & Contact Card */
@@ -1044,6 +1050,24 @@
     </div>
   </div>
 
+  <!-- Smart UPI Payment Popup Modal -->
+  <div id="upiPayModal" class="wifi-modal-bg hidden">
+    <div class="wifi-modal-card">
+      <div style="font-size:12px; font-weight:700; color:#c084fc; text-transform:uppercase; letter-spacing:0.06em;">Instant UPI Payment</div>
+      <h3 id="upiModalShopName" style="margin:4px 0 2px; font-size:19px; font-weight:800;">Merchant</h3>
+      <p style="margin:0; font-size:12.5px; color:#94a3b8;">Scan QR with GPay, PhonePe, Paytm or tap below</p>
+      <div class="wifi-qr-frame">
+        <img id="upiQrImg" alt="UPI QR Code" />
+      </div>
+      <div id="upiModalIdLine" class="mono" style="font-size:12.5px; color:#d8b4fe; word-break:break-all;"></div>
+      <div class="upi-modal-actions">
+        <button type="button" id="upiLaunchAppBtn" class="btn" style="background:#9333ea; color:#fff; font-weight:800;">Open UPI App</button>
+        <button type="button" id="upiCopyIdBtn" class="btn" style="background:rgba(255,255,255,0.1); color:#fff; border:1px solid rgba(255,255,255,0.18);">Copy UPI ID</button>
+      </div>
+      <button type="button" id="closeUpiModalBtn" class="btn" style="margin-top:8px; background:transparent; color:#94a3b8;">Close</button>
+    </div>
+  </div>
+
   <!-- 2. ADMIN LOGIN -->
   <div id="loginView" class="cust-wrap center-mode hidden">
     <div class="cust-box animate-in" style="text-align:left;">
@@ -1409,7 +1433,6 @@
       document.getElementById("custMsg").textContent = msg;
     }
 
-    // Firestore REST JSON parser (zero SDK overhead for ultra-fast scan loading)
     function parseFsVal(v) {
       if (!v) return null;
       if ("stringValue" in v) return v.stringValue;
@@ -1601,7 +1624,6 @@
             return;
           }
 
-          // Background REST PATCH to increment scan count & record device proof without blocking redirect
           const activeDestSummary = data.useHub
             ? `Choice Hub (${buttons.length} links${hasUpi ? " + UPI" : ""}${hasWifi ? " + Wi-Fi" : ""})`
             : target;
@@ -1663,9 +1685,10 @@
             }).join("");
 
             if (hasUpi) {
-              const upiLink = `upi://pay?pa=${encodeURIComponent(data.upiId.trim())}&pn=${encodeURIComponent(shop)}&cu=INR`;
+              const cleanUpi = data.upiId.trim();
+              const standardUpiUri = `upi://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(shop)}&cu=INR`;
               html += `
-                <a class="hub-btn" href="${esc(upiLink)}">
+                <button type="button" id="openUpiModalBtn" class="hub-btn" style="cursor:pointer; font-family:inherit;">
                   <div class="hub-btn-left">
                     <div class="hub-icon-box ic-upi">${SVG_ICONS.upi}</div>
                     <div>
@@ -1674,11 +1697,51 @@
                     </div>
                   </div>
                   <div class="hub-arrow">${ARROW_SVG}</div>
-                </a>
+                </button>
               `;
+              window._activeUpiPayload = { cleanUpi, shop, standardUpiUri };
             }
 
             document.getElementById("hubLinks").innerHTML = html;
+
+            if (hasUpi && window._activeUpiPayload) {
+              const { cleanUpi, shop, standardUpiUri } = window._activeUpiPayload;
+              document.getElementById("openUpiModalBtn").onclick = () => {
+                const qr = new QRious({
+                  value: standardUpiUri,
+                  size: 420,
+                  level: "M",
+                  padding: 12,
+                  foreground: "#0b1120",
+                  background: "#ffffff"
+                });
+                document.getElementById("upiModalShopName").textContent = shop;
+                document.getElementById("upiModalIdLine").textContent = cleanUpi;
+                document.getElementById("upiQrImg").src = qr.toDataURL("image/png");
+                document.getElementById("upiPayModal").classList.remove("hidden");
+              };
+
+              document.getElementById("upiLaunchAppBtn").onclick = () => {
+                const isAndroid = /Android/i.test(navigator.userAgent || "");
+                if (isAndroid) {
+                  window.location.href = `intent://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(shop)}&cu=INR#Intent;scheme=upi;action=android.intent.action.VIEW;end`;
+                } else {
+                  window.location.href = standardUpiUri;
+                }
+              };
+
+              document.getElementById("upiCopyIdBtn").onclick = async () => {
+                await navigator.clipboard.writeText(cleanUpi);
+                showToast(`Copied UPI ID: ${cleanUpi}`);
+              };
+
+              document.getElementById("closeUpiModalBtn").onclick = () => {
+                document.getElementById("upiPayModal").classList.add("hidden");
+              };
+              document.getElementById("upiPayModal").onclick = (e) => {
+                if (e.target.id === "upiPayModal") document.getElementById("upiPayModal").classList.add("hidden");
+              };
+            }
 
             if (hasWifi) {
               setupHybridWifiWidget(data.wifiSsid, data.wifiPass);
