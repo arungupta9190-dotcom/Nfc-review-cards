@@ -45,7 +45,6 @@
     }
     .animate-in { animation: fadeSlideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
-    /* Toast Notification */
     #toast {
       position: fixed;
       bottom: 24px;
@@ -301,7 +300,6 @@
       gap: 11px;
     }
 
-    /* Premium Bento Pill Buttons */
     .hub-btn {
       display: flex;
       align-items: center;
@@ -415,7 +413,7 @@
       color: #fff;
     }
 
-    /* Upgraded Hybrid Wi-Fi Card (Copy & Open Settings + Instant QR Modal) */
+    /* Upgraded Hybrid Wi-Fi Card */
     .wifi-card {
       margin-top: 11px;
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 78, 59, 0.2) 100%);
@@ -978,7 +976,7 @@
 
           <div id="hubLinks" class="hub-stack"></div>
 
-          <!-- Upgraded Hybrid Wi-Fi Card (Copy & Open Settings + Scannable Wi-Fi QR) -->
+          <!-- Hybrid Wi-Fi Card -->
           <div id="hubWifiBox" class="wifi-card hidden">
             <div class="wifi-top-row">
               <div class="hub-btn-left">
@@ -1032,7 +1030,7 @@
     </div>
   </div>
 
-  <!-- Scannable Wi-Fi QR Popup Modal (Customer View) -->
+  <!-- Scannable Wi-Fi QR Popup Modal -->
   <div id="wifiQrModal" class="wifi-modal-bg hidden">
     <div class="wifi-modal-card">
       <div style="font-size:12px; font-weight:700; color:#34d399; text-transform:uppercase; letter-spacing:0.06em;">Instant Wi-Fi Connect</div>
@@ -1264,30 +1262,13 @@
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCp-Z7QaM1fADKTZx2UiCo0h94hFc2RI4I",
-      authDomain: "fir-config-23d46.firebaseapp.com",
-      projectId: "fir-config-23d46",
-      storageBucket: "fir-config-23d46.firebasestorage.app",
-      messagingSenderId: "27033303951",
-      appId: "1:27033303951:web:5bb7e5bf8938727003a9fa"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+  <script>
+    const PROJECT_ID = "fir-config-23d46";
+    const FIRESTORE_REST = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 
     const params = new URLSearchParams(window.location.search);
     const cardIdParam = params.get("c");
     const baseUrl = window.location.origin + window.location.pathname;
-
-    let cardsCache = [];
-    let currentEditId = null;
 
     const SVG_ICONS = {
       google: `<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.05 21.2 7.24 24 12 24z"/><path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.02C.37 7.47 0 8.93 0 10.48s.37 3.01 1.02 4.3l4.01-3.14z"/><path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.02 6.82l4.01 3.14c.98-2.94 3.73-5.21 6.97-5.21z"/></svg>`,
@@ -1428,6 +1409,45 @@
       document.getElementById("custMsg").textContent = msg;
     }
 
+    // Firestore REST JSON parser (zero SDK overhead for ultra-fast scan loading)
+    function parseFsVal(v) {
+      if (!v) return null;
+      if ("stringValue" in v) return v.stringValue;
+      if ("integerValue" in v) return Number(v.integerValue);
+      if ("doubleValue" in v) return Number(v.doubleValue);
+      if ("booleanValue" in v) return Boolean(v.booleanValue);
+      if ("nullValue" in v) return null;
+      if ("arrayValue" in v) return (v.arrayValue.values || []).map(parseFsVal);
+      if ("mapValue" in v) {
+        const out = {};
+        const f = v.mapValue.fields || {};
+        for (const k in f) out[k] = parseFsVal(f[k]);
+        return out;
+      }
+      return null;
+    }
+
+    function parseFsDoc(docJson) {
+      const out = {};
+      const f = docJson?.fields || {};
+      for (const k in f) out[k] = parseFsVal(f[k]);
+      return out;
+    }
+
+    function toFsVal(val) {
+      if (val === null || val === undefined) return { nullValue: null };
+      if (typeof val === "boolean") return { booleanValue: val };
+      if (typeof val === "number") return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+      if (typeof val === "string") return { stringValue: val };
+      if (Array.isArray(val)) return { arrayValue: { values: val.map(toFsVal) } };
+      if (typeof val === "object") {
+        const fields = {};
+        for (const k in val) fields[k] = toFsVal(val[k]);
+        return { mapValue: { fields } };
+      }
+      return { stringValue: String(val) };
+    }
+
     function setupHybridWifiWidget(ssidRaw, passRaw) {
       const ssid = (ssidRaw || "").trim();
       const pass = (passRaw || "").trim();
@@ -1546,30 +1566,30 @@
       }
     }
 
-    // ==================== 1. CUSTOMER SCAN MODE ====================
+    // ==================== 1. FAST-PATH CUSTOMER SCAN MODE (ZERO SDK DOWNLOAD) ====================
     if (cardIdParam) {
       const custWrap = document.getElementById("customerView");
       custWrap.classList.remove("hidden");
+
       (async () => {
         try {
-          const ref = doc(db, "cards", cardIdParam);
-          const cfgRef = doc(db, "settings", "agency");
-          const [snap, cfgSnap] = await Promise.all([
-            getDoc(ref),
-            getDoc(cfgRef).catch(() => null)
+          const encodedId = encodeURIComponent(cardIdParam);
+          const [cardRes, cfgRes] = await Promise.all([
+            fetch(`${FIRESTORE_REST}/cards/${encodedId}`),
+            fetch(`${FIRESTORE_REST}/settings/agency`).catch(() => null)
           ]);
 
-          const agencyData = cfgSnap && cfgSnap.exists() ? cfgSnap.data() : {};
+          const agencyData = (cfgRes && cfgRes.ok) ? parseFsDoc(await cfgRes.json()) : {};
           if (cleanUrl(agencyData.logoUrl)) {
             document.getElementById("custLoaderCore").innerHTML = `<img src="${esc(cleanUrl(agencyData.logoUrl))}" alt="Logo" />`;
           }
 
-          if (!snap.exists()) {
+          if (cardRes.status === 404 || !cardRes.ok) {
             hidePreloaderWithError("Card Not Found", "This card ID is not registered.");
             return;
           }
 
-          const data = snap.data();
+          const data = parseFsDoc(await cardRes.json());
           const target = cleanUrl(data.targetUrl);
           const buttons = Array.isArray(data.hubButtons) ? data.hubButtons.filter(b => cleanUrl(b.url)) : [];
           const hasUpi = Boolean((data.upiId || "").trim());
@@ -1581,6 +1601,7 @@
             return;
           }
 
+          // Background REST PATCH to increment scan count & record device proof without blocking redirect
           const activeDestSummary = data.useHub
             ? `Choice Hub (${buttons.length} links${hasUpi ? " + UPI" : ""}${hasWifi ? " + Wi-Fi" : ""})`
             : target;
@@ -1590,10 +1611,18 @@
             data.historyLogs
           );
 
-          const logWrite = updateDoc(ref, {
-            scans: increment(1),
-            lastScanned: serverTimestamp(),
-            historyLogs: updatedLogs
+          const patchUrl = `${FIRESTORE_REST}/cards/${encodedId}?updateMask.fieldPaths=scans&updateMask.fieldPaths=lastScanned&updateMask.fieldPaths=historyLogs`;
+          const logPromise = fetch(patchUrl, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            keepalive: true,
+            body: JSON.stringify({
+              fields: {
+                scans: { integerValue: String((data.scans || 0) + 1) },
+                lastScanned: { timestampValue: new Date().toISOString() },
+                historyLogs: toFsVal(updatedLogs)
+              }
+            })
           }).catch(() => {});
 
           if (data.useHub && hasHubContent) {
@@ -1659,532 +1688,560 @@
             return;
           }
 
-          await Promise.race([logWrite, new Promise(r => setTimeout(r, 350))]);
+          await Promise.race([logPromise, new Promise(r => setTimeout(r, 180))]);
           window.location.replace(target);
         } catch (err) {
           hidePreloaderWithError("Connection Error", "Please tap or scan the card again.");
         }
       })();
     } else {
-      // ==================== 2. ADMIN PANEL MODE ====================
-      onAuthStateChanged(auth, (user) => {
-        if (user) {
-          document.getElementById("loginView").classList.add("hidden");
-          document.getElementById("adminView").classList.remove("hidden");
-          loadCards();
-          loadAgencyConfig();
-        } else {
-          document.getElementById("adminView").classList.add("hidden");
-          document.getElementById("loginView").classList.remove("hidden");
-        }
-      });
+      // ==================== 2. LAZY-LOADED ADMIN PANEL MODE ====================
+      (async () => {
+        const [
+          { initializeApp },
+          { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut },
+          { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, serverTimestamp }
+        ] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+        ]);
 
-      document.getElementById("loginBtn").onclick = async () => {
-        const email = document.getElementById("email").value.trim();
-        const password = document.getElementById("password").value;
-        document.getElementById("loginError").textContent = "";
-        try {
-          await signInWithEmailAndPassword(auth, email, password);
-        } catch (err) {
-          document.getElementById("loginError").textContent = err.code || err.message;
-        }
-      };
-
-      document.getElementById("logoutBtn").onclick = () => signOut(auth);
-
-      document.getElementById("tabCards").onclick = () => {
-        document.getElementById("panelCards").classList.remove("hidden");
-        document.getElementById("panelCreate").classList.add("hidden");
-        document.getElementById("tabCards").classList.add("active");
-        document.getElementById("tabCreate").classList.remove("active");
-      };
-
-      document.getElementById("tabCreate").onclick = () => {
-        document.getElementById("panelCreate").classList.remove("hidden");
-        document.getElementById("panelCards").classList.add("hidden");
-        document.getElementById("tabCreate").classList.add("active");
-        document.getElementById("tabCards").classList.remove("active");
-      };
-
-      document.getElementById("searchBox").oninput = () => renderCards();
-
-      document.getElementById("addAgencySocialBtn").onclick = () => addAgencySocialRow({ iconType: "instagram", url: "", iconUrl: "" });
-
-      document.getElementById("saveAgencyBtn").onclick = async () => {
-        const brandName = document.getElementById("cfgBrandName").value.trim();
-        const logoUrl = cleanUrl(document.getElementById("cfgLogoUrl").value);
-        const phone = document.getElementById("cfgPhone").value.trim();
-        const whatsapp = document.getElementById("cfgWhatsapp").value.trim();
-        const email = document.getElementById("cfgEmail").value.trim();
-
-        const socials = [];
-        document.querySelectorAll("#agencySocialRows .hub-row").forEach((row) => {
-          const iconType = row.querySelector(".soc-icon-type").value;
-          const url = cleanUrl(row.querySelector(".soc-url").value);
-          const iconUrl = cleanUrl(row.querySelector(".soc-icon-url").value);
-          if (url) socials.push({ iconType, url, iconUrl });
-        });
-
-        try {
-          await setDoc(doc(db, "settings", "agency"), { brandName, logoUrl, phone, whatsapp, email, socials }, { merge: true });
-          showToast("Saved contact & social handles!");
-        } catch (err) {
-          showToast("Error: " + (err.code || err.message));
-        }
-      };
-
-      document.getElementById("createSingleBtn").onclick = async () => {
-        const id = document.getElementById("newCardId").value.trim();
-        const clientName = document.getElementById("newClientName").value.trim();
-        const logoUrl = cleanUrl(document.getElementById("newLogoUrl").value);
-        const targetUrl = cleanUrl(document.getElementById("newTargetUrl").value);
-        if (!id) return showToast("Enter a Card ID first");
-
-        const ref = doc(db, "cards", id);
-        const exists = await getDoc(ref);
-        if (exists.exists()) return showToast(`"${id}" already exists!`);
-
-        const initLog = buildLogEntry(
-          "admin",
-          `Card created by ${auth.currentUser?.email || "Admin"} (${clientName || "Unnamed"})`,
-          []
-        );
-
-        await setDoc(ref, {
-          clientName,
-          logoUrl,
-          targetUrl,
-          useHub: false,
-          hubButtons: [],
-          upiId: "",
-          wifiSsid: "",
-          wifiPass: "",
-          active: true,
-          scans: 0,
-          historyLogs: initLog,
-          createdAt: serverTimestamp(),
-          lastScanned: null
-        });
-
-        document.getElementById("newCardId").value = "";
-        document.getElementById("newClientName").value = "";
-        document.getElementById("newLogoUrl").value = "";
-        document.getElementById("newTargetUrl").value = "";
-        showToast(`Created ${id}`);
-        await loadCards();
-        document.getElementById("tabCards").click();
-      };
-
-      document.getElementById("generateBtn").onclick = async () => {
-        const prefix = document.getElementById("prefixInput").value.trim() || "card";
-        const start = parseInt(document.getElementById("startNumInput").value, 10) || 1;
-        const count = Math.min(parseInt(document.getElementById("countInput").value, 10) || 1, 50);
-
-        for (let i = 0; i < count; i++) {
-          const num = String(start + i).padStart(3, "0");
-          const id = `${prefix}${num}`;
-          const ref = doc(db, "cards", id);
-          const existing = await getDoc(ref);
-          if (!existing.exists()) {
-            await setDoc(ref, {
-              clientName: "",
-              logoUrl: "",
-              targetUrl: "",
-              useHub: false,
-              hubButtons: [],
-              upiId: "",
-              wifiSsid: "",
-              wifiPass: "",
-              active: true,
-              scans: 0,
-              historyLogs: buildLogEntry("admin", "Blank card generated in batch", []),
-              createdAt: serverTimestamp(),
-              lastScanned: null
-            });
-          }
-        }
-        showToast(`Generated ${count} cards`);
-        await loadCards();
-        document.getElementById("tabCards").click();
-      };
-
-      document.getElementById("modalLogoUrl").oninput = () => updateModalLogoPreview();
-      document.getElementById("modalName").oninput = () => updateModalLogoPreview();
-
-      document.getElementById("modalMode").onchange = (e) => {
-        const isHub = e.target.value === "hub";
-        document.getElementById("directSection").classList.toggle("hidden", isHub);
-        document.getElementById("hubSection").classList.toggle("hidden", !isHub);
-      };
-
-      document.getElementById("addHubBtn").onclick = () => addHubRow({ label: "", url: "", iconType: "auto", iconUrl: "" });
-      document.getElementById("closeModalBtn").onclick = () => document.getElementById("editModal").classList.add("hidden");
-      document.getElementById("cancelModalBtn").onclick = () => document.getElementById("editModal").classList.add("hidden");
-
-      document.getElementById("closeHistBtn").onclick = () => document.getElementById("historyModal").classList.add("hidden");
-      document.getElementById("closeHistBtnBottom").onclick = () => document.getElementById("historyModal").classList.add("hidden");
-
-      document.getElementById("saveModalBtn").onclick = async () => {
-        if (!currentEditId) return;
-        const clientName = document.getElementById("modalName").value.trim();
-        const logoUrl = cleanUrl(document.getElementById("modalLogoUrl").value);
-        const useHub = document.getElementById("modalMode").value === "hub";
-        const targetUrl = cleanUrl(document.getElementById("modalUrl").value);
-        const upiId = document.getElementById("modalUpiId").value.trim();
-        const wifiSsid = document.getElementById("modalWifiSsid").value.trim();
-        const wifiPass = document.getElementById("modalWifiPass").value.trim();
-
-        const hubButtons = [];
-        document.querySelectorAll("#hubRows .hub-row").forEach((row) => {
-          const iconType = row.querySelector(".row-icon-type").value;
-          const label = row.querySelector(".row-label").value.trim();
-          const url = cleanUrl(row.querySelector(".row-url").value);
-          const iconUrl = cleanUrl(row.querySelector(".row-icon-url").value);
-          if (label && url) hubButtons.push({ label, url, iconType, iconUrl });
-        });
-
-        const existingItem = cardsCache.find(c => c.id === currentEditId);
-        const changeDesc = useHub
-          ? `Updated to Choice Hub (${hubButtons.length} buttons${upiId ? " + UPI" : ""}${wifiSsid ? " + Wi-Fi" : ""})`
-          : `Updated direct URL → ${targetUrl || "Empty"}`;
-        const updatedLogs = buildLogEntry(
-          "admin",
-          `${changeDesc} by ${auth.currentUser?.email || "Admin"}`,
-          existingItem?.historyLogs
-        );
-
-        await updateDoc(doc(db, "cards", currentEditId), {
-          clientName,
-          logoUrl,
-          useHub,
-          targetUrl,
-          hubButtons,
-          upiId,
-          wifiSsid,
-          wifiPass,
-          historyLogs: updatedLogs
-        });
-
-        document.getElementById("editModal").classList.add("hidden");
-        showToast(`Saved ${currentEditId}`);
-        loadCards();
-      };
-    }
-
-    function addAgencySocialRow(sData) {
-      const s = sData || {};
-      const iconType = s.iconType || "instagram";
-      const div = document.createElement("div");
-      div.className = "hub-row";
-      div.innerHTML = `
-        <div class="hub-row-top" style="grid-template-columns: 130px 1fr 34px;">
-          <select class="soc-icon-type">
-            <option value="instagram" ${iconType === "instagram" ? "selected" : ""}>Instagram</option>
-            <option value="youtube" ${iconType === "youtube" ? "selected" : ""}>YouTube</option>
-            <option value="facebook" ${iconType === "facebook" ? "selected" : ""}>Facebook</option>
-            <option value="whatsapp" ${iconType === "whatsapp" ? "selected" : ""}>WhatsApp</option>
-            <option value="twitter" ${iconType === "twitter" ? "selected" : ""}>X / Twitter</option>
-            <option value="telegram" ${iconType === "telegram" ? "selected" : ""}>Telegram</option>
-            <option value="linkedin" ${iconType === "linkedin" ? "selected" : ""}>LinkedIn</option>
-            <option value="web" ${iconType === "web" ? "selected" : ""}>Website</option>
-            <option value="custom" ${iconType === "custom" ? "selected" : ""}>🖼️ Custom Logo URL</option>
-          </select>
-          <input class="soc-url" type="url" placeholder="https://instagram.com/yourhandle" value="${esc(s.url || "")}" />
-          <button type="button" class="del-soc-btn">✕</button>
-        </div>
-        <input class="soc-icon-url ${iconType === "custom" ? "" : "hidden"}" type="url" placeholder="Custom Logo URL (https://.../logo.png)" value="${esc(s.iconUrl || "")}" />
-      `;
-      const sel = div.querySelector(".soc-icon-type");
-      const customInp = div.querySelector(".soc-icon-url");
-      sel.onchange = () => customInp.classList.toggle("hidden", sel.value !== "custom");
-      div.querySelector(".del-soc-btn").onclick = () => div.remove();
-      document.getElementById("agencySocialRows").appendChild(div);
-    }
-
-    async function loadAgencyConfig() {
-      try {
-        const snap = await getDoc(doc(db, "settings", "agency"));
-        const rowsContainer = document.getElementById("agencySocialRows");
-        rowsContainer.innerHTML = "";
-        if (snap.exists()) {
-          const d = snap.data();
-          document.getElementById("cfgBrandName").value = d.brandName || "";
-          document.getElementById("cfgLogoUrl").value = cleanUrl(d.logoUrl);
-          document.getElementById("cfgPhone").value = d.phone || "";
-          document.getElementById("cfgWhatsapp").value = d.whatsapp || "";
-          document.getElementById("cfgEmail").value = d.email || "";
-          const socials = Array.isArray(d.socials) && d.socials.length ? d.socials : [{ iconType: "instagram", url: "", iconUrl: "" }];
-          socials.forEach(s => addAgencySocialRow(s));
-        } else {
-          addAgencySocialRow({ iconType: "instagram", url: "", iconUrl: "" });
-        }
-      } catch (_) {}
-    }
-
-    function updateModalLogoPreview() {
-      const preview = document.getElementById("modalLogoPreview");
-      const url = cleanUrl(document.getElementById("modalLogoUrl").value);
-      const name = (document.getElementById("modalName").value || "★").trim();
-      const initial = name.charAt(0).toUpperCase();
-
-      if (url) {
-        preview.innerHTML = `<img src="${esc(url)}" alt="Logo" onerror="this.parentElement.textContent='${esc(initial)}'" />`;
-      } else {
-        preview.textContent = initial;
-      }
-    }
-
-    function addHubRow(btnData) {
-      const b = typeof btnData === "string" ? { label: btnData, url: "", iconType: "auto", iconUrl: "" } : (btnData || {});
-      const div = document.createElement("div");
-      div.className = "hub-row";
-      const iconType = b.iconType || "auto";
-
-      div.innerHTML = `
-        <div class="hub-row-top">
-          <select class="row-icon-type">
-            <option value="auto" ${iconType === "auto" ? "selected" : ""}>✨ Auto Icon</option>
-            <option value="google" ${iconType === "google" ? "selected" : ""}>Google Logo</option>
-            <option value="whatsapp" ${iconType === "whatsapp" ? "selected" : ""}>WhatsApp Logo</option>
-            <option value="instagram" ${iconType === "instagram" ? "selected" : ""}>Instagram Logo</option>
-            <option value="facebook" ${iconType === "facebook" ? "selected" : ""}>Facebook Logo</option>
-            <option value="youtube" ${iconType === "youtube" ? "selected" : ""}>YouTube Logo</option>
-            <option value="twitter" ${iconType === "twitter" ? "selected" : ""}>X / Twitter</option>
-            <option value="telegram" ${iconType === "telegram" ? "selected" : ""}>Telegram</option>
-            <option value="linkedin" ${iconType === "linkedin" ? "selected" : ""}>LinkedIn</option>
-            <option value="call" ${iconType === "call" ? "selected" : ""}>Phone Call</option>
-            <option value="upi" ${iconType === "upi" ? "selected" : ""}>UPI / Pay</option>
-            <option value="web" ${iconType === "web" ? "selected" : ""}>Website Link</option>
-            <option value="custom" ${iconType === "custom" ? "selected" : ""}>🖼️ Custom Logo URL</option>
-          </select>
-          <input class="row-label" type="text" placeholder="Button Name (e.g. WhatsApp)" value="${esc(b.label || "")}" />
-          <button type="button" class="del-row-btn">✕</button>
-        </div>
-        <input class="row-url" type="url" placeholder="Destination URL (https://...)" value="${esc(b.url || "")}" />
-        <input class="row-icon-url ${iconType === "custom" ? "" : "hidden"}" type="url" placeholder="Custom Logo Image URL (https://.../icon.png)" value="${esc(b.iconUrl || "")}" style="margin-top:6px;" />
-      `;
-
-      const sel = div.querySelector(".row-icon-type");
-      const customInp = div.querySelector(".row-icon-url");
-      sel.onchange = () => {
-        customInp.classList.toggle("hidden", sel.value !== "custom");
-      };
-      div.querySelector(".del-row-btn").onclick = () => div.remove();
-      document.getElementById("hubRows").appendChild(div);
-    }
-
-    function openEditModal(item) {
-      currentEditId = item.id;
-      document.getElementById("modalIdTitle").textContent = item.id;
-      document.getElementById("modalName").value = item.clientName || "";
-      document.getElementById("modalLogoUrl").value = cleanUrl(item.logoUrl);
-      document.getElementById("modalUrl").value = cleanUrl(item.targetUrl);
-      document.getElementById("modalUpiId").value = item.upiId || "";
-      document.getElementById("modalWifiSsid").value = item.wifiSsid || "";
-      document.getElementById("modalWifiPass").value = item.wifiPass || "";
-      document.getElementById("modalMode").value = item.useHub ? "hub" : "direct";
-
-      updateModalLogoPreview();
-
-      const isHub = Boolean(item.useHub);
-      document.getElementById("directSection").classList.toggle("hidden", isHub);
-      document.getElementById("hubSection").classList.toggle("hidden", !isHub);
-
-      const container = document.getElementById("hubRows");
-      container.innerHTML = "";
-      const list = (Array.isArray(item.hubButtons) && item.hubButtons.length)
-        ? item.hubButtons
-        : [
-            { label: "Leave Google Review", url: cleanUrl(item.targetUrl), iconType: "google", iconUrl: "" },
-            { label: "WhatsApp", url: "", iconType: "whatsapp", iconUrl: "" }
-          ];
-      list.forEach(b => addHubRow(b));
-
-      document.getElementById("editModal").classList.remove("hidden");
-    }
-
-    function openHistoryModal(item) {
-      document.getElementById("histIdTitle").textContent = item.id;
-      document.getElementById("histClientTitle").textContent = item.clientName || "Unnamed Client";
-      const listEl = document.getElementById("histList");
-      const logs = Array.isArray(item.historyLogs) ? item.historyLogs : [];
-
-      if (logs.length === 0) {
-        listEl.innerHTML = `<div style="text-align:center; padding:24px; color:var(--muted); font-size:13px;">No scan or edit logs recorded yet for this card. New scans and edits will appear here automatically.</div>`;
-      } else {
-        listEl.innerHTML = logs.map(l => {
-          const isAdmin = l.type === "admin";
-          return `
-            <div class="log-item ${isAdmin ? "admin-event" : ""}">
-              <div class="log-top">
-                <span>${isAdmin ? "🛠️ Admin Change" : "📱 Customer Scan"}</span>
-                <span style="font-size:11px; color:var(--muted);">${esc(l.ts || "")}</span>
-              </div>
-              <div class="log-meta">${esc(l.summary || "")}</div>
-            </div>
-          `;
-        }).join("");
-      }
-
-      document.getElementById("copyProofBtn").onclick = async () => {
-        const header = `AUDIT & SCAN PROOF REPORT\nCard ID: ${item.id} | Client: ${item.clientName || "N/A"} | Total Scans: ${item.scans || 0}\n----------------------------------------\n`;
-        const lines = logs.length
-          ? logs.map(l => `[${l.ts}] (${l.type.toUpperCase()}) ${l.summary}`).join("\n")
-          : "No events logged yet.";
-        await navigator.clipboard.writeText(header + lines);
-        showToast("Copied full proof report!");
-      };
-
-      document.getElementById("historyModal").classList.remove("hidden");
-    }
-
-    function downloadCleanQr(cardId, cardLink) {
-      const fg = document.getElementById("qrFg")?.value || "#0b1120";
-      const bg = document.getElementById("qrBg")?.value || "#ffffff";
-
-      const qr = new QRious({
-        value: cardLink,
-        size: 1000,
-        level: "H",
-        padding: 48,
-        foreground: fg,
-        background: bg
-      });
-
-      const a = document.createElement("a");
-      a.href = qr.toDataURL("image/png");
-      a.download = `${cardId}-qr.png`;
-      a.click();
-      showToast(`Downloaded ${cardId}-qr.png`);
-    }
-
-    async function loadCards() {
-      const snap = await getDocs(collection(db, "cards"));
-      cardsCache = [];
-      let scanSum = 0;
-      let linkedSum = 0;
-
-      snap.forEach((d) => {
-        const data = d.data();
-        scanSum += data.scans || 0;
-        const hasHubExtras = Boolean((data.upiId || "").trim() || (data.wifiSsid || "").trim());
-        const linked = data.useHub ? (data.hubButtons?.length > 0 || hasHubExtras) : Boolean(cleanUrl(data.targetUrl));
-        if (data.active && linked) linkedSum++;
-        cardsCache.push({ id: d.id, ...data });
-      });
-
-      cardsCache.sort((a, b) => a.id.localeCompare(b.id));
-      document.getElementById("totalCards").textContent = cardsCache.length;
-      document.getElementById("navCount").textContent = cardsCache.length;
-      document.getElementById("totalScans").textContent = scanSum;
-      document.getElementById("activeCards").textContent = linkedSum;
-      renderCards();
-    }
-
-    function renderCards() {
-      const q = (document.getElementById("searchBox").value || "").toLowerCase();
-      const listEl = document.getElementById("cardsList");
-      listEl.innerHTML = "";
-
-      const filtered = cardsCache.filter(c =>
-        c.id.toLowerCase().includes(q) || (c.clientName || "").toLowerCase().includes(q)
-      );
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="card" style="text-align:center; color:var(--muted); padding:28px;">No cards found. Tap <strong>+ New / Settings</strong> above to create one.</div>`;
-        return;
-      }
-
-      filtered.forEach((item) => {
-        const cardLink = `${baseUrl}?c=${encodeURIComponent(item.id)}`;
-        const lastTime = item.lastScanned?.toDate ? item.lastScanned.toDate().toLocaleString() : "Never";
-        const cleanedTarget = cleanUrl(item.targetUrl);
-        const cleanedLogo = cleanUrl(item.logoUrl);
-        const hasHubExtras = Boolean((item.upiId || "").trim() || (item.wifiSsid || "").trim());
-        const isLinked = item.useHub ? (item.hubButtons?.length > 0 || hasHubExtras) : Boolean(cleanedTarget);
-
-        const badgeClass = !item.active ? "b-paused" : (isLinked ? "b-active" : "b-blank");
-        const badgeText = !item.active ? "Paused" : (isLinked ? "● Active" : "Unlinked");
-
-        const extrasList = [];
-        if (item.hubButtons?.length) extrasList.push(`${item.hubButtons.length} links`);
-        if ((item.upiId || "").trim()) extrasList.push("UPI");
-        if ((item.wifiSsid || "").trim()) extrasList.push("Wi-Fi");
-
-        const destText = item.useHub
-          ? `Choice Hub (${extrasList.join(" + ") || "0 buttons"})`
-          : (cleanedTarget || "No destination assigned yet");
-
-        const initial = (item.clientName || item.id).charAt(0).toUpperCase();
-        const logoHtml = cleanedLogo
-          ? `<img src="${esc(cleanedLogo)}" alt="" onerror="this.parentElement.textContent='${esc(initial)}'" />`
-          : esc(initial);
-
-        const logCount = Array.isArray(item.historyLogs) ? item.historyLogs.length : 0;
-
-        const div = document.createElement("div");
-        div.className = "card";
-        div.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <div style="display:flex; align-items:center; gap:9px;">
-              <div class="admin-card-logo">${logoHtml}</div>
-              <div>
-                <div style="display:flex; align-items:center; gap:7px;">
-                  <strong class="mono" style="font-size:15px;">${esc(item.id)}</strong>
-                  <span class="badge ${badgeClass}">${badgeText}</span>
-                </div>
-                <div style="font-weight:700; font-size:15px; margin-top:1px;">${esc(item.clientName || "Unnamed Client")}</div>
-              </div>
-            </div>
-            <span style="font-size:12px; color:var(--muted);">Scans: <strong style="color:var(--text);">${item.scans || 0}</strong></span>
-          </div>
-
-          <div style="font-size:13px; color:#334155; word-break:break-all;">→ ${esc(destText)}</div>
-
-          <div class="nfc-bar">
-            <span class="mono nfc-url">${esc(cardLink)}</span>
-            <button type="button" class="copy-pill copy-nfc-btn">Copy NFC Link</button>
-          </div>
-
-          <div style="font-size:11px; color:#94a3b8; margin-bottom:10px;">Last scan: ${esc(lastTime)}</div>
-
-          <div class="action-grid">
-            <button type="button" class="btn edit-btn">${isLinked ? "Edit Link" : "+ Link Card"}</button>
-            <button type="button" class="btn btn-blue-soft hist-btn">History (${logCount})</button>
-            <button type="button" class="btn btn-dark qr-btn">Download QR</button>
-            <button type="button" class="btn btn-light toggle-btn">${item.active ? "Pause" : "Activate"}</button>
-            <button type="button" class="btn btn-red del-btn">Delete</button>
-          </div>
-        `;
-
-        div.querySelector(".copy-nfc-btn").onclick = async () => {
-          await navigator.clipboard.writeText(cardLink);
-          showToast(`Copied NFC Link for ${item.id}`);
+        const firebaseConfig = {
+          apiKey: "AIzaSyCp-Z7QaM1fADKTZx2UiCo0h94hFc2RI4I",
+          authDomain: "fir-config-23d46.firebaseapp.com",
+          projectId: "fir-config-23d46",
+          storageBucket: "fir-config-23d46.firebasestorage.app",
+          messagingSenderId: "27033303951",
+          appId: "1:27033303951:web:5bb7e5bf8938727003a9fa"
         };
-        div.querySelector(".edit-btn").onclick = () => openEditModal(item);
-        div.querySelector(".hist-btn").onclick = () => openHistoryModal(item);
-        div.querySelector(".qr-btn").onclick = () => downloadCleanQr(item.id, cardLink);
-        div.querySelector(".toggle-btn").onclick = async () => {
-          const nextState = !item.active;
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let cardsCache = [];
+        let currentEditId = null;
+
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            document.getElementById("loginView").classList.add("hidden");
+            document.getElementById("adminView").classList.remove("hidden");
+            loadCards();
+            loadAgencyConfig();
+          } else {
+            document.getElementById("adminView").classList.add("hidden");
+            document.getElementById("loginView").classList.remove("hidden");
+          }
+        });
+
+        document.getElementById("loginBtn").onclick = async () => {
+          const email = document.getElementById("email").value.trim();
+          const password = document.getElementById("password").value;
+          document.getElementById("loginError").textContent = "";
+          try {
+            await signInWithEmailAndPassword(auth, email, password);
+          } catch (err) {
+            document.getElementById("loginError").textContent = err.code || err.message;
+          }
+        };
+
+        document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+        document.getElementById("tabCards").onclick = () => {
+          document.getElementById("panelCards").classList.remove("hidden");
+          document.getElementById("panelCreate").classList.add("hidden");
+          document.getElementById("tabCards").classList.add("active");
+          document.getElementById("tabCreate").classList.remove("active");
+        };
+
+        document.getElementById("tabCreate").onclick = () => {
+          document.getElementById("panelCreate").classList.remove("hidden");
+          document.getElementById("panelCards").classList.add("hidden");
+          document.getElementById("tabCreate").classList.add("active");
+          document.getElementById("tabCards").classList.remove("active");
+        };
+
+        document.getElementById("searchBox").oninput = () => renderCards();
+
+        document.getElementById("addAgencySocialBtn").onclick = () => addAgencySocialRow({ iconType: "instagram", url: "", iconUrl: "" });
+
+        document.getElementById("saveAgencyBtn").onclick = async () => {
+          const brandName = document.getElementById("cfgBrandName").value.trim();
+          const logoUrl = cleanUrl(document.getElementById("cfgLogoUrl").value);
+          const phone = document.getElementById("cfgPhone").value.trim();
+          const whatsapp = document.getElementById("cfgWhatsapp").value.trim();
+          const email = document.getElementById("cfgEmail").value.trim();
+
+          const socials = [];
+          document.querySelectorAll("#agencySocialRows .hub-row").forEach((row) => {
+            const iconType = row.querySelector(".soc-icon-type").value;
+            const url = cleanUrl(row.querySelector(".soc-url").value);
+            const iconUrl = cleanUrl(row.querySelector(".soc-icon-url").value);
+            if (url) socials.push({ iconType, url, iconUrl });
+          });
+
+          try {
+            await setDoc(doc(db, "settings", "agency"), { brandName, logoUrl, phone, whatsapp, email, socials }, { merge: true });
+            showToast("Saved contact & social handles!");
+          } catch (err) {
+            showToast("Error: " + (err.code || err.message));
+          }
+        };
+
+        document.getElementById("createSingleBtn").onclick = async () => {
+          const id = document.getElementById("newCardId").value.trim();
+          const clientName = document.getElementById("newClientName").value.trim();
+          const logoUrl = cleanUrl(document.getElementById("newLogoUrl").value);
+          const targetUrl = cleanUrl(document.getElementById("newTargetUrl").value);
+          if (!id) return showToast("Enter a Card ID first");
+
+          const ref = doc(db, "cards", id);
+          const exists = await getDoc(ref);
+          if (exists.exists()) return showToast(`"${id}" already exists!`);
+
+          const initLog = buildLogEntry(
+            "admin",
+            `Card created by ${auth.currentUser?.email || "Admin"} (${clientName || "Unnamed"})`,
+            []
+          );
+
+          await setDoc(ref, {
+            clientName,
+            logoUrl,
+            targetUrl,
+            useHub: false,
+            hubButtons: [],
+            upiId: "",
+            wifiSsid: "",
+            wifiPass: "",
+            active: true,
+            scans: 0,
+            historyLogs: initLog,
+            createdAt: serverTimestamp(),
+            lastScanned: null
+          });
+
+          document.getElementById("newCardId").value = "";
+          document.getElementById("newClientName").value = "";
+          document.getElementById("newLogoUrl").value = "";
+          document.getElementById("newTargetUrl").value = "";
+          showToast(`Created ${id}`);
+          await loadCards();
+          document.getElementById("tabCards").click();
+        };
+
+        document.getElementById("generateBtn").onclick = async () => {
+          const prefix = document.getElementById("prefixInput").value.trim() || "card";
+          const start = parseInt(document.getElementById("startNumInput").value, 10) || 1;
+          const count = Math.min(parseInt(document.getElementById("countInput").value, 10) || 1, 50);
+
+          for (let i = 0; i < count; i++) {
+            const num = String(start + i).padStart(3, "0");
+            const id = `${prefix}${num}`;
+            const ref = doc(db, "cards", id);
+            const existing = await getDoc(ref);
+            if (!existing.exists()) {
+              await setDoc(ref, {
+                clientName: "",
+                logoUrl: "",
+                targetUrl: "",
+                useHub: false,
+                hubButtons: [],
+                upiId: "",
+                wifiSsid: "",
+                wifiPass: "",
+                active: true,
+                scans: 0,
+                historyLogs: buildLogEntry("admin", "Blank card generated in batch", []),
+                createdAt: serverTimestamp(),
+                lastScanned: null
+              });
+            }
+          }
+          showToast(`Generated ${count} cards`);
+          await loadCards();
+          document.getElementById("tabCards").click();
+        };
+
+        document.getElementById("modalLogoUrl").oninput = () => updateModalLogoPreview();
+        document.getElementById("modalName").oninput = () => updateModalLogoPreview();
+
+        document.getElementById("modalMode").onchange = (e) => {
+          const isHub = e.target.value === "hub";
+          document.getElementById("directSection").classList.toggle("hidden", isHub);
+          document.getElementById("hubSection").classList.toggle("hidden", !isHub);
+        };
+
+        document.getElementById("addHubBtn").onclick = () => addHubRow({ label: "", url: "", iconType: "auto", iconUrl: "" });
+        document.getElementById("closeModalBtn").onclick = () => document.getElementById("editModal").classList.add("hidden");
+        document.getElementById("cancelModalBtn").onclick = () => document.getElementById("editModal").classList.add("hidden");
+
+        document.getElementById("closeHistBtn").onclick = () => document.getElementById("historyModal").classList.add("hidden");
+        document.getElementById("closeHistBtnBottom").onclick = () => document.getElementById("historyModal").classList.add("hidden");
+
+        document.getElementById("saveModalBtn").onclick = async () => {
+          if (!currentEditId) return;
+          const clientName = document.getElementById("modalName").value.trim();
+          const logoUrl = cleanUrl(document.getElementById("modalLogoUrl").value);
+          const useHub = document.getElementById("modalMode").value === "hub";
+          const targetUrl = cleanUrl(document.getElementById("modalUrl").value);
+          const upiId = document.getElementById("modalUpiId").value.trim();
+          const wifiSsid = document.getElementById("modalWifiSsid").value.trim();
+          const wifiPass = document.getElementById("modalWifiPass").value.trim();
+
+          const hubButtons = [];
+          document.querySelectorAll("#hubRows .hub-row").forEach((row) => {
+            const iconType = row.querySelector(".row-icon-type").value;
+            const label = row.querySelector(".row-label").value.trim();
+            const url = cleanUrl(row.querySelector(".row-url").value);
+            const iconUrl = cleanUrl(row.querySelector(".row-icon-url").value);
+            if (label && url) hubButtons.push({ label, url, iconType, iconUrl });
+          });
+
+          const existingItem = cardsCache.find(c => c.id === currentEditId);
+          const changeDesc = useHub
+            ? `Updated to Choice Hub (${hubButtons.length} buttons${upiId ? " + UPI" : ""}${wifiSsid ? " + Wi-Fi" : ""})`
+            : `Updated direct URL → ${targetUrl || "Empty"}`;
           const updatedLogs = buildLogEntry(
             "admin",
-            `Card ${nextState ? "Activated" : "Paused"} by ${auth.currentUser?.email || "Admin"}`,
-            item.historyLogs
+            `${changeDesc} by ${auth.currentUser?.email || "Admin"}`,
+            existingItem?.historyLogs
           );
-          await updateDoc(doc(db, "cards", item.id), { active: nextState, historyLogs: updatedLogs });
-          showToast(nextState ? `Activated ${item.id}` : `Paused ${item.id}`);
+
+          await updateDoc(doc(db, "cards", currentEditId), {
+            clientName,
+            logoUrl,
+            useHub,
+            targetUrl,
+            hubButtons,
+            upiId,
+            wifiSsid,
+            wifiPass,
+            historyLogs: updatedLogs
+          });
+
+          document.getElementById("editModal").classList.add("hidden");
+          showToast(`Saved ${currentEditId}`);
           loadCards();
         };
-        div.querySelector(".del-btn").onclick = async () => {
-          if (confirm(`Delete ${item.id}?`)) {
-            await deleteDoc(doc(db, "cards", item.id));
-            showToast(`Deleted ${item.id}`);
-            loadCards();
-          }
-        };
 
-        listEl.appendChild(div);
-      });
+        function addAgencySocialRow(sData) {
+          const s = sData || {};
+          const iconType = s.iconType || "instagram";
+          const div = document.createElement("div");
+          div.className = "hub-row";
+          div.innerHTML = `
+            <div class="hub-row-top" style="grid-template-columns: 130px 1fr 34px;">
+              <select class="soc-icon-type">
+                <option value="instagram" ${iconType === "instagram" ? "selected" : ""}>Instagram</option>
+                <option value="youtube" ${iconType === "youtube" ? "selected" : ""}>YouTube</option>
+                <option value="facebook" ${iconType === "facebook" ? "selected" : ""}>Facebook</option>
+                <option value="whatsapp" ${iconType === "whatsapp" ? "selected" : ""}>WhatsApp</option>
+                <option value="twitter" ${iconType === "twitter" ? "selected" : ""}>X / Twitter</option>
+                <option value="telegram" ${iconType === "telegram" ? "selected" : ""}>Telegram</option>
+                <option value="linkedin" ${iconType === "linkedin" ? "selected" : ""}>LinkedIn</option>
+                <option value="web" ${iconType === "web" ? "selected" : ""}>Website</option>
+                <option value="custom" ${iconType === "custom" ? "selected" : ""}>🖼️ Custom Logo URL</option>
+              </select>
+              <input class="soc-url" type="url" placeholder="https://instagram.com/yourhandle" value="${esc(s.url || "")}" />
+              <button type="button" class="del-soc-btn">✕</button>
+            </div>
+            <input class="soc-icon-url ${iconType === "custom" ? "" : "hidden"}" type="url" placeholder="Custom Logo URL (https://.../logo.png)" value="${esc(s.iconUrl || "")}" />
+          `;
+          const sel = div.querySelector(".soc-icon-type");
+          const customInp = div.querySelector(".soc-icon-url");
+          sel.onchange = () => customInp.classList.toggle("hidden", sel.value !== "custom");
+          div.querySelector(".del-soc-btn").onclick = () => div.remove();
+          document.getElementById("agencySocialRows").appendChild(div);
+        }
+
+        async function loadAgencyConfig() {
+          try {
+            const snap = await getDoc(doc(db, "settings", "agency"));
+            const rowsContainer = document.getElementById("agencySocialRows");
+            rowsContainer.innerHTML = "";
+            if (snap.exists()) {
+              const d = snap.data();
+              document.getElementById("cfgBrandName").value = d.brandName || "";
+              document.getElementById("cfgLogoUrl").value = cleanUrl(d.logoUrl);
+              document.getElementById("cfgPhone").value = d.phone || "";
+              document.getElementById("cfgWhatsapp").value = d.whatsapp || "";
+              document.getElementById("cfgEmail").value = d.email || "";
+              const socials = Array.isArray(d.socials) && d.socials.length ? d.socials : [{ iconType: "instagram", url: "", iconUrl: "" }];
+              socials.forEach(s => addAgencySocialRow(s));
+            } else {
+              addAgencySocialRow({ iconType: "instagram", url: "", iconUrl: "" });
+            }
+          } catch (_) {}
+        }
+
+        function updateModalLogoPreview() {
+          const preview = document.getElementById("modalLogoPreview");
+          const url = cleanUrl(document.getElementById("modalLogoUrl").value);
+          const name = (document.getElementById("modalName").value || "★").trim();
+          const initial = name.charAt(0).toUpperCase();
+
+          if (url) {
+            preview.innerHTML = `<img src="${esc(url)}" alt="Logo" onerror="this.parentElement.textContent='${esc(initial)}'" />`;
+          } else {
+            preview.textContent = initial;
+          }
+        }
+
+        function addHubRow(btnData) {
+          const b = typeof btnData === "string" ? { label: btnData, url: "", iconType: "auto", iconUrl: "" } : (btnData || {});
+          const div = document.createElement("div");
+          div.className = "hub-row";
+          const iconType = b.iconType || "auto";
+
+          div.innerHTML = `
+            <div class="hub-row-top">
+              <select class="row-icon-type">
+                <option value="auto" ${iconType === "auto" ? "selected" : ""}>✨ Auto Icon</option>
+                <option value="google" ${iconType === "google" ? "selected" : ""}>Google Logo</option>
+                <option value="whatsapp" ${iconType === "whatsapp" ? "selected" : ""}>WhatsApp Logo</option>
+                <option value="instagram" ${iconType === "instagram" ? "selected" : ""}>Instagram Logo</option>
+                <option value="facebook" ${iconType === "facebook" ? "selected" : ""}>Facebook Logo</option>
+                <option value="youtube" ${iconType === "youtube" ? "selected" : ""}>YouTube Logo</option>
+                <option value="twitter" ${iconType === "twitter" ? "selected" : ""}>X / Twitter</option>
+                <option value="telegram" ${iconType === "telegram" ? "selected" : ""}>Telegram</option>
+                <option value="linkedin" ${iconType === "linkedin" ? "selected" : ""}>LinkedIn</option>
+                <option value="call" ${iconType === "call" ? "selected" : ""}>Phone Call</option>
+                <option value="upi" ${iconType === "upi" ? "selected" : ""}>UPI / Pay</option>
+                <option value="web" ${iconType === "web" ? "selected" : ""}>Website Link</option>
+                <option value="custom" ${iconType === "custom" ? "selected" : ""}>🖼️ Custom Logo URL</option>
+              </select>
+              <input class="row-label" type="text" placeholder="Button Name (e.g. WhatsApp)" value="${esc(b.label || "")}" />
+              <button type="button" class="del-row-btn">✕</button>
+            </div>
+            <input class="row-url" type="url" placeholder="Destination URL (https://...)" value="${esc(b.url || "")}" />
+            <input class="row-icon-url ${iconType === "custom" ? "" : "hidden"}" type="url" placeholder="Custom Logo Image URL (https://.../icon.png)" value="${esc(b.iconUrl || "")}" style="margin-top:6px;" />
+          `;
+
+          const sel = div.querySelector(".row-icon-type");
+          const customInp = div.querySelector(".row-icon-url");
+          sel.onchange = () => {
+            customInp.classList.toggle("hidden", sel.value !== "custom");
+          };
+          div.querySelector(".del-row-btn").onclick = () => div.remove();
+          document.getElementById("hubRows").appendChild(div);
+        }
+
+        function openEditModal(item) {
+          currentEditId = item.id;
+          document.getElementById("modalIdTitle").textContent = item.id;
+          document.getElementById("modalName").value = item.clientName || "";
+          document.getElementById("modalLogoUrl").value = cleanUrl(item.logoUrl);
+          document.getElementById("modalUrl").value = cleanUrl(item.targetUrl);
+          document.getElementById("modalUpiId").value = item.upiId || "";
+          document.getElementById("modalWifiSsid").value = item.wifiSsid || "";
+          document.getElementById("modalWifiPass").value = item.wifiPass || "";
+          document.getElementById("modalMode").value = item.useHub ? "hub" : "direct";
+
+          updateModalLogoPreview();
+
+          const isHub = Boolean(item.useHub);
+          document.getElementById("directSection").classList.toggle("hidden", isHub);
+          document.getElementById("hubSection").classList.toggle("hidden", !isHub);
+
+          const container = document.getElementById("hubRows");
+          container.innerHTML = "";
+          const list = (Array.isArray(item.hubButtons) && item.hubButtons.length)
+            ? item.hubButtons
+            : [
+                { label: "Leave Google Review", url: cleanUrl(item.targetUrl), iconType: "google", iconUrl: "" },
+                { label: "WhatsApp", url: "", iconType: "whatsapp", iconUrl: "" }
+              ];
+          list.forEach(b => addHubRow(b));
+
+          document.getElementById("editModal").classList.remove("hidden");
+        }
+
+        function openHistoryModal(item) {
+          document.getElementById("histIdTitle").textContent = item.id;
+          document.getElementById("histClientTitle").textContent = item.clientName || "Unnamed Client";
+          const listEl = document.getElementById("histList");
+          const logs = Array.isArray(item.historyLogs) ? item.historyLogs : [];
+
+          if (logs.length === 0) {
+            listEl.innerHTML = `<div style="text-align:center; padding:24px; color:var(--muted); font-size:13px;">No scan or edit logs recorded yet for this card. New scans and edits will appear here automatically.</div>`;
+          } else {
+            listEl.innerHTML = logs.map(l => {
+              const isAdmin = l.type === "admin";
+              return `
+                <div class="log-item ${isAdmin ? "admin-event" : ""}">
+                  <div class="log-top">
+                    <span>${isAdmin ? "🛠️ Admin Change" : "📱 Customer Scan"}</span>
+                    <span style="font-size:11px; color:var(--muted);">${esc(l.ts || "")}</span>
+                  </div>
+                  <div class="log-meta">${esc(l.summary || "")}</div>
+                </div>
+              `;
+            }).join("");
+          }
+
+          document.getElementById("copyProofBtn").onclick = async () => {
+            const header = `AUDIT & SCAN PROOF REPORT\nCard ID: ${item.id} | Client: ${item.clientName || "N/A"} | Total Scans: ${item.scans || 0}\n----------------------------------------\n`;
+            const lines = logs.length
+              ? logs.map(l => `[${l.ts}] (${l.type.toUpperCase()}) ${l.summary}`).join("\n")
+              : "No events logged yet.";
+            await navigator.clipboard.writeText(header + lines);
+            showToast("Copied full proof report!");
+          };
+
+          document.getElementById("historyModal").classList.remove("hidden");
+        }
+
+        function downloadCleanQr(cardId, cardLink) {
+          const fg = document.getElementById("qrFg")?.value || "#0b1120";
+          const bg = document.getElementById("qrBg")?.value || "#ffffff";
+
+          const qr = new QRious({
+            value: cardLink,
+            size: 1000,
+            level: "H",
+            padding: 48,
+            foreground: fg,
+            background: bg
+          });
+
+          const a = document.createElement("a");
+          a.href = qr.toDataURL("image/png");
+          a.download = `${cardId}-qr.png`;
+          a.click();
+          showToast(`Downloaded ${cardId}-qr.png`);
+        }
+
+        async function loadCards() {
+          const snap = await getDocs(collection(db, "cards"));
+          cardsCache = [];
+          let scanSum = 0;
+          let linkedSum = 0;
+
+          snap.forEach((d) => {
+            const data = d.data();
+            scanSum += data.scans || 0;
+            const hasHubExtras = Boolean((data.upiId || "").trim() || (data.wifiSsid || "").trim());
+            const linked = data.useHub ? (data.hubButtons?.length > 0 || hasHubExtras) : Boolean(cleanUrl(data.targetUrl));
+            if (data.active && linked) linkedSum++;
+            cardsCache.push({ id: d.id, ...data });
+          });
+
+          cardsCache.sort((a, b) => a.id.localeCompare(b.id));
+          document.getElementById("totalCards").textContent = cardsCache.length;
+          document.getElementById("navCount").textContent = cardsCache.length;
+          document.getElementById("totalScans").textContent = scanSum;
+          document.getElementById("activeCards").textContent = linkedSum;
+          renderCards();
+        }
+
+        function renderCards() {
+          const q = (document.getElementById("searchBox").value || "").toLowerCase();
+          const listEl = document.getElementById("cardsList");
+          listEl.innerHTML = "";
+
+          const filtered = cardsCache.filter(c =>
+            c.id.toLowerCase().includes(q) || (c.clientName || "").toLowerCase().includes(q)
+          );
+
+          if (filtered.length === 0) {
+            listEl.innerHTML = `<div class="card" style="text-align:center; color:var(--muted); padding:28px;">No cards found. Tap <strong>+ New / Settings</strong> above to create one.</div>`;
+            return;
+          }
+
+          filtered.forEach((item) => {
+            const cardLink = `${baseUrl}?c=${encodeURIComponent(item.id)}`;
+            const lastTime = item.lastScanned?.toDate ? item.lastScanned.toDate().toLocaleString() : "Never";
+            const cleanedTarget = cleanUrl(item.targetUrl);
+            const cleanedLogo = cleanUrl(item.logoUrl);
+            const hasHubExtras = Boolean((item.upiId || "").trim() || (item.wifiSsid || "").trim());
+            const isLinked = item.useHub ? (item.hubButtons?.length > 0 || hasHubExtras) : Boolean(cleanedTarget);
+
+            const badgeClass = !item.active ? "b-paused" : (isLinked ? "b-active" : "b-blank");
+            const badgeText = !item.active ? "Paused" : (isLinked ? "● Active" : "Unlinked");
+
+            const extrasList = [];
+            if (item.hubButtons?.length) extrasList.push(`${item.hubButtons.length} links`);
+            if ((item.upiId || "").trim()) extrasList.push("UPI");
+            if ((item.wifiSsid || "").trim()) extrasList.push("Wi-Fi");
+
+            const destText = item.useHub
+              ? `Choice Hub (${extrasList.join(" + ") || "0 buttons"})`
+              : (cleanedTarget || "No destination assigned yet");
+
+            const initial = (item.clientName || item.id).charAt(0).toUpperCase();
+            const logoHtml = cleanedLogo
+              ? `<img src="${esc(cleanedLogo)}" alt="" onerror="this.parentElement.textContent='${esc(initial)}'" />`
+              : esc(initial);
+
+            const logCount = Array.isArray(item.historyLogs) ? item.historyLogs.length : 0;
+
+            const div = document.createElement("div");
+            div.className = "card";
+            div.innerHTML = `
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="display:flex; align-items:center; gap:9px;">
+                  <div class="admin-card-logo">${logoHtml}</div>
+                  <div>
+                    <div style="display:flex; align-items:center; gap:7px;">
+                      <strong class="mono" style="font-size:15px;">${esc(item.id)}</strong>
+                      <span class="badge ${badgeClass}">${badgeText}</span>
+                    </div>
+                    <div style="font-weight:700; font-size:15px; margin-top:1px;">${esc(item.clientName || "Unnamed Client")}</div>
+                  </div>
+                </div>
+                <span style="font-size:12px; color:var(--muted);">Scans: <strong style="color:var(--text);">${item.scans || 0}</strong></span>
+              </div>
+
+              <div style="font-size:13px; color:#334155; word-break:break-all;">→ ${esc(destText)}</div>
+
+              <div class="nfc-bar">
+                <span class="mono nfc-url">${esc(cardLink)}</span>
+                <button type="button" class="copy-pill copy-nfc-btn">Copy NFC Link</button>
+              </div>
+
+              <div style="font-size:11px; color:#94a3b8; margin-bottom:10px;">Last scan: ${esc(lastTime)}</div>
+
+              <div class="action-grid">
+                <button type="button" class="btn edit-btn">${isLinked ? "Edit Link" : "+ Link Card"}</button>
+                <button type="button" class="btn btn-blue-soft hist-btn">History (${logCount})</button>
+                <button type="button" class="btn btn-dark qr-btn">Download QR</button>
+                <button type="button" class="btn btn-light toggle-btn">${item.active ? "Pause" : "Activate"}</button>
+                <button type="button" class="btn btn-red del-btn">Delete</button>
+              </div>
+            `;
+
+            div.querySelector(".copy-nfc-btn").onclick = async () => {
+              await navigator.clipboard.writeText(cardLink);
+              showToast(`Copied NFC Link for ${item.id}`);
+            };
+            div.querySelector(".edit-btn").onclick = () => openEditModal(item);
+            div.querySelector(".hist-btn").onclick = () => openHistoryModal(item);
+            div.querySelector(".qr-btn").onclick = () => downloadCleanQr(item.id, cardLink);
+            div.querySelector(".toggle-btn").onclick = async () => {
+              const nextState = !item.active;
+              const updatedLogs = buildLogEntry(
+                "admin",
+                `Card ${nextState ? "Activated" : "Paused"} by ${auth.currentUser?.email || "Admin"}`,
+                item.historyLogs
+              );
+              await updateDoc(doc(db, "cards", item.id), { active: nextState, historyLogs: updatedLogs });
+              showToast(nextState ? `Activated ${item.id}` : `Paused ${item.id}`);
+              loadCards();
+            };
+            div.querySelector(".del-btn").onclick = async () => {
+              if (confirm(`Delete ${item.id}?`)) {
+                await deleteDoc(doc(db, "cards", item.id));
+                showToast(`Deleted ${item.id}`);
+                loadCards();
+              }
+            };
+
+            listEl.appendChild(div);
+          });
+        }
+      })();
     }
   </script>
 </body>
