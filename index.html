@@ -57,13 +57,14 @@
       border-radius: 99px;
       font-size: 13px;
       font-weight: 600;
-      box-shadow: 0 12px 30px rgba(11, 17, 32, 0.3);
+      box-shadow: 0 12px 30px rgba(11, 17, 32, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       z-index: 999;
       opacity: 0;
       transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
       pointer-events: none;
       white-space: nowrap;
-      max-width: 90vw;
+      max-width: 92vw;
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -414,21 +415,26 @@
       color: #fff;
     }
 
-    /* Built-in Wi-Fi Widget */
+    /* Upgraded Hybrid Wi-Fi Card (Copy & Open Settings + Instant QR Modal) */
     .wifi-card {
       margin-top: 11px;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 78, 59, 0.18) 100%);
-      border: 1px solid rgba(16, 185, 129, 0.28);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 78, 59, 0.2) 100%);
+      border: 1px solid rgba(16, 185, 129, 0.3);
       border-radius: 20px;
       padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .wifi-top-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
     .wifi-ssid {
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 14.5px;
+      font-weight: 800;
       color: #ecfdf5;
     }
     .wifi-pass {
@@ -436,20 +442,74 @@
       color: #6ee7b7;
       margin-top: 2px;
     }
-    .copy-wifi-btn {
-      background: #10b981;
-      color: #022c22;
+    .wifi-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .wifi-action-btn {
       border: none;
-      padding: 8px 13px;
+      padding: 9px 10px;
       border-radius: 12px;
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
-      white-space: nowrap;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       transition: transform 0.12s ease, background 0.15s ease;
     }
-    .copy-wifi-btn:active { transform: scale(0.94); }
+    .wifi-action-btn:active { transform: scale(0.95); }
+    .wifi-connect-btn {
+      background: #10b981;
+      color: #022c22;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+    .wifi-qr-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ecfdf5;
+      border: 1px solid rgba(16, 185, 129, 0.32);
+    }
+
+    /* Customer Wi-Fi QR Popup Modal */
+    .wifi-modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 80;
+    }
+    .wifi-modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 28px;
+      padding: 24px 20px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+      animation: fadeSlideUp 0.25s ease;
+    }
+    .wifi-qr-frame {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 20px;
+      display: inline-block;
+      margin: 14px 0;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+    .wifi-qr-frame img {
+      display: block;
+      width: 210px;
+      height: 210px;
+    }
 
     /* Scroll-Down Bento Promo & Contact Card */
     .agency-bento {
@@ -530,7 +590,6 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
-    /* Linktree-Style Circular Social Handle Icons Row */
     .agency-socials-row {
       display: flex;
       align-items: center;
@@ -919,20 +978,29 @@
 
           <div id="hubLinks" class="hub-stack"></div>
 
-          <!-- Optional One-Tap Wi-Fi Widget -->
+          <!-- Upgraded Hybrid Wi-Fi Card (Copy & Open Settings + Scannable Wi-Fi QR) -->
           <div id="hubWifiBox" class="wifi-card hidden">
-            <div class="hub-btn-left">
-              <div class="hub-icon-box ic-wifi">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>
-                </svg>
-              </div>
-              <div>
-                <div class="wifi-ssid" id="hubWifiSsid">Guest Wi-Fi</div>
-                <div class="wifi-pass mono" id="hubWifiPass">Pass: ••••••••</div>
+            <div class="wifi-top-row">
+              <div class="hub-btn-left">
+                <div class="hub-icon-box ic-wifi">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="wifi-ssid" id="hubWifiSsid">Guest Wi-Fi</div>
+                  <div class="wifi-pass mono" id="hubWifiPass">Pass: ••••••••</div>
+                </div>
               </div>
             </div>
-            <button type="button" id="hubWifiCopyBtn" class="copy-wifi-btn">Copy Pass</button>
+            <div class="wifi-btn-row">
+              <button type="button" id="hubWifiConnectBtn" class="wifi-action-btn wifi-connect-btn">
+                <span>Copy &amp; Open Wi-Fi</span>
+              </button>
+              <button type="button" id="hubWifiQrBtn" class="wifi-action-btn wifi-qr-btn">
+                <span>Scan Wi-Fi QR</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -958,12 +1026,23 @@
           </a>
         </div>
 
-        <!-- Circular Social Handle Icons Row (Linktree Style) -->
         <div id="agencySocialsRow" class="agency-socials-row hidden"></div>
-
-        <!-- Visible Gmail Address -->
         <div id="agencyEmailText" class="agency-email-display hidden"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- Scannable Wi-Fi QR Popup Modal (Customer View) -->
+  <div id="wifiQrModal" class="wifi-modal-bg hidden">
+    <div class="wifi-modal-card">
+      <div style="font-size:12px; font-weight:700; color:#34d399; text-transform:uppercase; letter-spacing:0.06em;">Instant Wi-Fi Connect</div>
+      <h3 id="wifiModalSsid" style="margin:4px 0 2px; font-size:19px; font-weight:800;">Guest Wi-Fi</h3>
+      <p style="margin:0; font-size:12.5px; color:#94a3b8;">Scan with another phone's camera to join instantly</p>
+      <div class="wifi-qr-frame">
+        <img id="wifiQrImg" alt="Wi-Fi QR Code" />
+      </div>
+      <div id="wifiModalPassLine" class="mono" style="font-size:12.5px; color:#6ee7b7; margin-bottom:14px;"></div>
+      <button type="button" id="closeWifiQrBtn" class="btn" style="background:#10b981; color:#022c22; font-weight:800;">Done</button>
     </div>
   </div>
 
@@ -1050,7 +1129,6 @@
           <label>Your Gmail Address (Shown Visibly)</label>
           <input id="cfgEmail" type="email" placeholder="y.p.s.h.1.6.2.5@gmail.com" />
 
-          <!-- Add Unlimited Social Handle Circles -->
           <div class="modal-section-box" style="margin-top:6px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <label style="margin:0; color:#0f172a;">Your Social Handle Icons (Linktree Style Row)</label>
@@ -1147,7 +1225,7 @@
         </div>
 
         <div class="modal-section-box">
-          <label style="color:#047857;">📶 Guest Wi-Fi Quick-Copy (Optional)</label>
+          <label style="color:#047857;">📶 Guest Wi-Fi Smart Connect (Optional)</label>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <input id="modalWifiSsid" type="text" placeholder="Wi-Fi Name (SSID)" style="margin-bottom:0; background:#fff;" />
             <input id="modalWifiPass" type="text" placeholder="Wi-Fi Password" style="margin-bottom:0; background:#fff;" />
@@ -1227,12 +1305,12 @@
 
     const ARROW_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
 
-    function showToast(msg) {
+    function showToast(msg, duration = 2600) {
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.classList.add("show");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), duration);
     }
 
     function cleanUrl(raw) {
@@ -1246,6 +1324,10 @@
 
     function esc(s) {
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function escapeWifiField(str) {
+      return String(str || "").replace(/([\\;,:"])/g, "\\$1");
     }
 
     function buildWhatsappHref(rawWa) {
@@ -1344,6 +1426,57 @@
       document.getElementById("custLoaderDots").classList.add("hidden");
       document.getElementById("custTitle").textContent = title;
       document.getElementById("custMsg").textContent = msg;
+    }
+
+    function setupHybridWifiWidget(ssidRaw, passRaw) {
+      const ssid = (ssidRaw || "").trim();
+      const pass = (passRaw || "").trim();
+      const wifiBox = document.getElementById("hubWifiBox");
+      wifiBox.classList.remove("hidden");
+      document.getElementById("hubWifiSsid").textContent = ssid;
+      document.getElementById("hubWifiPass").textContent = pass ? `Pass: ${pass}` : "Open Network (No Password)";
+
+      const connectBtn = document.getElementById("hubWifiConnectBtn");
+      const qrBtn = document.getElementById("hubWifiQrBtn");
+
+      connectBtn.onclick = async () => {
+        if (pass && navigator.clipboard) {
+          await navigator.clipboard.writeText(pass).catch(() => {});
+        }
+        const isAndroid = /Android/i.test(navigator.userAgent || "");
+        if (isAndroid) {
+          showToast(pass ? `Copied "${pass}" — Opening Wi-Fi...` : `Opening Wi-Fi for "${ssid}"...`, 3000);
+          setTimeout(() => {
+            window.location.href = "intent:#Intent;action=android.settings.WIFI_SETTINGS;end";
+          }, 350);
+        } else {
+          showToast(pass ? `Copied "${pass}"! Open Settings → Wi-Fi → ${ssid}` : `Open Settings → Wi-Fi → ${ssid}`, 3800);
+        }
+      };
+
+      qrBtn.onclick = () => {
+        const authType = pass ? "WPA" : "nopass";
+        const wifiPayload = `WIFI:T:${authType};S:${escapeWifiField(ssid)};P:${escapeWifiField(pass)};;`;
+        const qr = new QRious({
+          value: wifiPayload,
+          size: 420,
+          level: "M",
+          padding: 12,
+          foreground: "#0b1120",
+          background: "#ffffff"
+        });
+        document.getElementById("wifiModalSsid").textContent = ssid;
+        document.getElementById("wifiModalPassLine").textContent = pass ? `Password: ${pass}` : "Open Network";
+        document.getElementById("wifiQrImg").src = qr.toDataURL("image/png");
+        document.getElementById("wifiQrModal").classList.remove("hidden");
+      };
+
+      document.getElementById("closeWifiQrBtn").onclick = () => {
+        document.getElementById("wifiQrModal").classList.add("hidden");
+      };
+      document.getElementById("wifiQrModal").onclick = (e) => {
+        if (e.target.id === "wifiQrModal") document.getElementById("wifiQrModal").classList.add("hidden");
+      };
     }
 
     function renderAgencyFooter(cfg) {
@@ -1519,27 +1652,7 @@
             document.getElementById("hubLinks").innerHTML = html;
 
             if (hasWifi) {
-              const wifiBox = document.getElementById("hubWifiBox");
-              const wifiPass = (data.wifiPass || "").trim();
-              wifiBox.classList.remove("hidden");
-              document.getElementById("hubWifiSsid").textContent = data.wifiSsid.trim();
-              document.getElementById("hubWifiPass").textContent = wifiPass ? `Pass: ${wifiPass}` : "Open Network";
-
-              const copyBtn = document.getElementById("hubWifiCopyBtn");
-              if (!wifiPass) {
-                copyBtn.classList.add("hidden");
-              } else {
-                copyBtn.onclick = () => {
-                  navigator.clipboard.writeText(wifiPass).then(() => {
-                    copyBtn.textContent = "Copied ✓";
-                    copyBtn.style.background = "#34d399";
-                    setTimeout(() => {
-                      copyBtn.textContent = "Copy Pass";
-                      copyBtn.style.background = "#10b981";
-                    }, 2200);
-                  });
-                };
-              }
+              setupHybridWifiWidget(data.wifiSsid, data.wifiPass);
             }
 
             renderAgencyFooter(agencyData);
