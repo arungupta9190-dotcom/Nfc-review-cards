@@ -40,10 +40,10 @@
 
     /* Smooth Animations */
     @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; transform: translateY(12px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .animate-in { animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-in { animation: fadeSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
     /* Toast Notification */
     #toast {
@@ -69,26 +69,33 @@
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ==================== CUSTOMER VIEW ==================== */
+    /* ==================== CUSTOMER VIEW (DESIGNER DARK GLASS) ==================== */
     .cust-wrap {
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at top, #172554 0%, #0b1120 70%);
-      color: #fff;
+      padding: 20px 16px;
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(37, 99, 235, 0.24) 0%, transparent 45%),
+        radial-gradient(circle at 82% 82%, rgba(16, 185, 129, 0.14) 0%, transparent 45%);
+      color: #f8fafc;
     }
+
     .cust-box {
       width: 100%;
       max-width: 400px;
-      background: rgba(19, 28, 49, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 28px;
       padding: 32px 24px;
       text-align: center;
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
     }
+
     .spinner {
       width: 38px;
       height: 38px;
@@ -102,49 +109,205 @@
 
     .hub-box {
       width: 100%;
-      max-width: 430px;
-      background: #fff;
-      color: var(--text);
-      border-radius: 28px;
-      padding: 30px 22px;
-      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
+      max-width: 415px;
+      background: rgba(17, 24, 39, 0.84);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #f8fafc;
+      border-radius: 30px;
+      padding: 30px 20px 22px;
+      box-shadow: 0 25px 55px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
+
+    .hub-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
     .hub-avatar {
-      width: 58px;
-      height: 58px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      width: 80px;
+      height: 80px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
       color: #fff;
-      font-size: 24px;
+      font-size: 32px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       margin: 0 auto 14px;
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 24px -6px rgba(37, 99, 235, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35);
     }
+
+    .hub-avatar.has-logo {
+      background: #ffffff;
+      padding: 8px;
+      box-shadow: 0 12px 26px -6px rgba(0, 0, 0, 0.55);
+    }
+
+    .hub-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+      display: none;
+    }
+
+    .hub-avatar.has-logo img { display: block; }
+    .hub-avatar.has-logo span { display: none; }
+
+    .verified-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #94a3b8;
+    }
+
+    .verified-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .hub-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
     .hub-btn {
       display: flex;
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      padding: 16px 18px;
-      border-radius: 16px;
+      padding: 13px 15px;
+      border-radius: 18px;
       text-decoration: none;
       font-weight: 700;
       font-size: 15px;
-      margin-bottom: 10px;
-      background: #f8fafc;
-      color: var(--text);
-      border: 1px solid var(--border);
-      transition: transform 0.15s ease, background 0.15s ease;
+      background: rgba(255, 255, 255, 0.045);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .hub-btn:active { transform: scale(0.98); }
+    .hub-btn:hover {
+      background: rgba(255, 255, 255, 0.085);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .hub-btn:active { transform: scale(0.975); }
+
     .hub-btn.primary {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      border: 1px solid rgba(96, 165, 250, 0.45);
       color: #fff;
+      padding: 15px 16px;
+      box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.45);
+    }
+
+    .hub-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      text-align: left;
+    }
+
+    .hub-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .ic-star { background: rgba(255, 255, 255, 0.16); color: #fbbf24; }
+    .ic-upi  { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+    .ic-wa   { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .ic-ig   { background: rgba(236, 72, 153, 0.18); color: #f472b6; }
+    .ic-fb   { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+    .ic-web  { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .ic-wifi { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+
+    .hub-sub {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      opacity: 0.78;
+      margin-top: 2px;
+    }
+
+    .hub-arrow {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+    .hub-btn.primary .hub-arrow {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+
+    /* Built-in Wi-Fi Widget */
+    .wifi-card {
+      margin-top: 4px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px dashed rgba(16, 185, 129, 0.38);
+      border-radius: 18px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .wifi-ssid {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ecfdf5;
+    }
+    .wifi-pass {
+      font-size: 12px;
+      color: #6ee7b7;
+      margin-top: 2px;
+    }
+    .copy-wifi-btn {
+      background: #10b981;
+      color: #022c22;
       border: none;
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+      padding: 8px 13px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .copy-wifi-btn:active { transform: scale(0.94); }
+
+    .hub-footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 11px;
+      color: #64748b;
+      letter-spacing: 0.03em;
     }
 
     /* ==================== TOP NAVBAR ==================== */
@@ -304,7 +467,7 @@
       font-weight: 600;
     }
     .copy-pill {
-      shrink: 0;
+      flex-shrink: 0;
       background: var(--navy);
       color: #fff;
       border: none;
@@ -340,6 +503,29 @@
     .b-blank { background: #fef3c7; color: #b45309; }
     .b-paused { background: #fee2e2; color: #b91c1c; }
 
+    /* Admin Card Mini Logo */
+    .admin-card-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .admin-card-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #fff;
+    }
+
     /* Modal */
     .modal-bg {
       position: fixed;
@@ -355,7 +541,7 @@
     .modal {
       background: #fff;
       width: 100%;
-      max-width: 470px;
+      max-width: 480px;
       border-radius: 24px;
       padding: 22px;
       max-height: 90vh;
@@ -363,13 +549,20 @@
       box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
       animation: fadeSlideUp 0.22s ease;
     }
+    .modal-section-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
     .hub-row {
       display: grid;
       grid-template-columns: 1fr 1.35fr 36px;
       gap: 6px;
       margin-bottom: 8px;
     }
-    .hub-row input { margin-bottom: 0; padding: 10px; font-size: 13px; }
+    .hub-row input { margin-bottom: 0; padding: 10px; font-size: 13px; background: #fff; }
     .hub-row button {
       padding: 0;
       border-radius: 10px;
@@ -394,10 +587,33 @@
     </div>
 
     <div id="custHubBox" class="hub-box hidden animate-in">
-      <div class="hub-avatar" id="hubInitial">★</div>
-      <h2 id="hubTitle" style="text-align:center; margin:0 0 4px; font-size:22px; font-weight:800;">Welcome</h2>
-      <p style="text-align:center; color:#64748b; font-size:13px; margin:0 0 20px;">Choose an option below</p>
-      <div id="hubLinks"></div>
+      <div class="hub-header">
+        <div class="hub-avatar" id="hubAvatarWrap">
+          <img id="hubLogoImg" alt="Brand Logo" />
+          <span id="hubInitial">★</span>
+        </div>
+        <h2 id="hubTitle" style="margin:0 0 6px; font-size:22px; font-weight:800; letter-spacing:-0.02em; color:#fff;">Welcome</h2>
+        <div class="verified-pill">
+          <span class="verified-dot"></span>
+          <span>Tap &amp; Connect Hub</span>
+        </div>
+      </div>
+
+      <div id="hubLinks" class="hub-stack"></div>
+
+      <!-- Optional One-Tap Wi-Fi Widget -->
+      <div id="hubWifiBox" class="wifi-card hidden" style="margin-top:11px;">
+        <div class="hub-btn-left">
+          <div class="hub-icon-box ic-wifi">📶</div>
+          <div>
+            <div class="wifi-ssid" id="hubWifiSsid">Guest Wi-Fi</div>
+            <div class="wifi-pass mono" id="hubWifiPass">Pass: ••••••••</div>
+          </div>
+        </div>
+        <button type="button" id="hubWifiCopyBtn" class="copy-wifi-btn">Copy Pass</button>
+      </div>
+
+      <div class="hub-footer">Instant Smart Tap Card</div>
     </div>
   </div>
 
@@ -408,7 +624,7 @@
         <div class="brand-badge">▣</div>
         <div>
           <h2 style="margin:0; font-size:19px;">TapLink Studio</h2>
-          <p style="margin:0; color:#94a3b8; font-size:12px;">Sign in to manage NFC & QR cards</p>
+          <p style="margin:0; color:#94a3b8; font-size:12px;">Sign in to manage NFC &amp; QR cards</p>
         </div>
       </div>
       <div id="loginError" style="color:#fca5a5; font-size:12.5px; margin-bottom:10px;"></div>
@@ -474,8 +690,10 @@
               <input id="newClientName" type="text" placeholder="Decathlon Dehradun" />
             </div>
           </div>
+          <label>Brand Logo URL (Optional)</label>
+          <input id="newLogoUrl" type="url" placeholder="https://.../logo.png (leave blank for letter icon)" />
           <label>Destination URL (Optional)</label>
-          <input id="newTargetUrl" type="url" placeholder="https://g.page/r/... or https://wa.me/91..." />
+          <input id="newTargetUrl" type="url" placeholder="https://g.page/r/... or upi://pay?pa=..." />
           <button id="createSingleBtn" class="btn">Create Card</button>
         </div>
 
@@ -512,6 +730,12 @@
       <label>Shop / Client Name</label>
       <input id="modalName" type="text" placeholder="e.g. Decathlon Dehradun" />
 
+      <label>Brand Logo Image URL (Optional)</label>
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:12px;">
+        <input id="modalLogoUrl" type="url" placeholder="https://.../logo.png" style="margin-bottom:0;" />
+        <div id="modalLogoPreview" class="admin-card-logo" style="width:44px; height:44px;">★</div>
+      </div>
+
       <label>When Customer Scans / Taps</label>
       <select id="modalMode">
         <option value="direct">⚡ Open Single Link Directly</option>
@@ -520,15 +744,32 @@
 
       <div id="directSection">
         <label>Destination URL</label>
-        <input id="modalUrl" type="url" placeholder="https://g.page/r/... or https://wa.me/91..." />
+        <input id="modalUrl" type="url" placeholder="https://g.page/r/... or upi://pay?pa=..." />
       </div>
 
       <div id="hubSection" class="hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <label style="margin:0;">Choice Buttons</label>
-          <button id="addHubBtn" type="button" style="background:none; border:none; color:#2563eb; font-weight:700; font-size:12px; cursor:pointer;">+ Add Button</button>
+        <div class="modal-section-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <label style="margin:0;">Choice Buttons</label>
+            <button id="addHubBtn" type="button" style="background:none; border:none; color:#2563eb; font-weight:700; font-size:12px; cursor:pointer;">+ Add Button</button>
+          </div>
+          <div id="hubRows"></div>
         </div>
-        <div id="hubRows"></div>
+
+        <!-- Optional UPI Payment Button -->
+        <div class="modal-section-box">
+          <label style="color:#7e22ce;">₹ Direct UPI Payment (Optional)</label>
+          <input id="modalUpiId" type="text" placeholder="Merchant UPI ID (e.g. shop@okaxis)" style="margin-bottom:0; background:#fff;" />
+        </div>
+
+        <!-- Optional Guest Wi-Fi Card -->
+        <div class="modal-section-box">
+          <label style="color:#047857;">📶 Guest Wi-Fi Quick-Copy (Optional)</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <input id="modalWifiSsid" type="text" placeholder="Wi-Fi Name (SSID)" style="margin-bottom:0; background:#fff;" />
+            <input id="modalWifiPass" type="text" placeholder="Wi-Fi Password" style="margin-bottom:0; background:#fff;" />
+          </div>
+        </div>
       </div>
 
       <div style="display:flex; gap:8px; margin-top:14px;">
@@ -584,6 +825,32 @@
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
+    // Detects icon style automatically from button label or URL
+    function getButtonMeta(label, url, isFirst) {
+      const l = (label || "").toLowerCase();
+      const u = (url || "").toLowerCase();
+      if (isFirst || l.includes("review") || l.includes("google") || u.includes("g.page") || u.includes("search.google")) {
+        return { icon: "★", cls: "ic-star", sub: "Takes 10 seconds · Rate your visit" };
+      }
+      if (u.startsWith("upi://") || l.includes("upi") || l.includes("pay")) {
+        return { icon: "₹", cls: "ic-upi", sub: "GPay · PhonePe · Paytm · BHIM" };
+      }
+      if (l.includes("whatsapp") || u.includes("wa.me") || u.includes("whatsapp")) {
+        return { icon: "💬", cls: "ic-wa", sub: "" };
+      }
+      if (l.includes("instagram") || u.includes("instagram.com")) {
+        return { icon: "📸", cls: "ic-ig", sub: "" };
+      }
+      if (l.includes("facebook") || u.includes("facebook.com") || u.includes("fb.com")) {
+        return { icon: "👍", cls: "ic-fb", sub: "" };
+      }
+      return { icon: "🔗", cls: "ic-web", sub: "" };
+    }
+
+    function stripLeadingEmoji(text) {
+      return String(text || "").replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\u2600-\u27BF]+\s*/u, "").trim() || text;
+    }
+
     // ==================== 1. CUSTOMER SCAN MODE ====================
     if (cardIdParam) {
       document.getElementById("customerView").classList.remove("hidden");
@@ -601,8 +868,11 @@
           const data = snap.data();
           const target = cleanUrl(data.targetUrl);
           const buttons = Array.isArray(data.hubButtons) ? data.hubButtons.filter(b => cleanUrl(b.url)) : [];
+          const hasUpi = Boolean((data.upiId || "").trim());
+          const hasWifi = Boolean((data.wifiSsid || "").trim());
+          const hasHubContent = buttons.length > 0 || hasUpi || hasWifi;
 
-          if (!data.active || (!data.useHub && !target) || (data.useHub && buttons.length === 0)) {
+          if (!data.active || (!data.useHub && !target) || (data.useHub && !hasHubContent)) {
             document.getElementById("custSpinner").classList.add("hidden");
             document.getElementById("custTitle").textContent = "Card Not Activated Yet";
             document.getElementById("custMsg").textContent = "Please contact the card provider to activate this card.";
@@ -612,18 +882,86 @@
           // Fire scan count update without blocking redirect speed
           updateDoc(ref, { scans: increment(1), lastScanned: serverTimestamp() }).catch(() => {});
 
-          if (data.useHub && buttons.length > 0) {
+          if (data.useHub && hasHubContent) {
             document.getElementById("custStatusBox").classList.add("hidden");
             document.getElementById("custHubBox").classList.remove("hidden");
-            const shop = data.clientName || "Welcome";
+
+            const shop = (data.clientName || "Welcome").trim();
             document.getElementById("hubTitle").textContent = shop;
             document.getElementById("hubInitial").textContent = shop.charAt(0).toUpperCase();
-            document.getElementById("hubLinks").innerHTML = buttons.map((b, idx) => `
-              <a class="hub-btn ${idx === 0 ? "primary" : ""}" href="${esc(cleanUrl(b.url))}">
-                <span>${esc(b.label || "Open Link")}</span>
-                <span>→</span>
-              </a>
-            `).join("");
+
+            // Apply Brand Logo if available, with automatic fallback to letter monogram
+            const avatarWrap = document.getElementById("hubAvatarWrap");
+            const logoImg = document.getElementById("hubLogoImg");
+            const logoUrl = cleanUrl(data.logoUrl);
+            if (logoUrl) {
+              logoImg.onload = () => avatarWrap.classList.add("has-logo");
+              logoImg.onerror = () => avatarWrap.classList.remove("has-logo");
+              logoImg.src = logoUrl;
+            }
+
+            // Build Action Buttons
+            let html = buttons.map((b, idx) => {
+              const url = cleanUrl(b.url);
+              const meta = getButtonMeta(b.label, url, idx === 0);
+              const cleanLabel = stripLeadingEmoji(b.label || "Open Link");
+              return `
+                <a class="hub-btn ${idx === 0 ? "primary" : ""}" href="${esc(url)}">
+                  <div class="hub-btn-left">
+                    <div class="hub-icon-box ${meta.cls}">${meta.icon}</div>
+                    <div>
+                      <div>${esc(cleanLabel)}</div>
+                      ${meta.sub ? `<span class="hub-sub">${esc(meta.sub)}</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="hub-arrow">→</div>
+                </a>
+              `;
+            }).join("");
+
+            // Append Direct UPI Payment Button if configured
+            if (hasUpi) {
+              const upiLink = `upi://pay?pa=${encodeURIComponent(data.upiId.trim())}&pn=${encodeURIComponent(shop)}&cu=INR`;
+              html += `
+                <a class="hub-btn" href="${esc(upiLink)}">
+                  <div class="hub-btn-left">
+                    <div class="hub-icon-box ic-upi">₹</div>
+                    <div>
+                      <div>Pay via UPI</div>
+                      <span class="hub-sub">GPay · PhonePe · Paytm · BHIM</span>
+                    </div>
+                  </div>
+                  <div class="hub-arrow">→</div>
+                </a>
+              `;
+            }
+
+            document.getElementById("hubLinks").innerHTML = html;
+
+            // Show One-Tap Wi-Fi Widget if configured
+            if (hasWifi) {
+              const wifiBox = document.getElementById("hubWifiBox");
+              const wifiPass = (data.wifiPass || "").trim();
+              wifiBox.classList.remove("hidden");
+              document.getElementById("hubWifiSsid").textContent = data.wifiSsid.trim();
+              document.getElementById("hubWifiPass").textContent = wifiPass ? `Pass: ${wifiPass}` : "Open Network (No Password)";
+
+              const copyBtn = document.getElementById("hubWifiCopyBtn");
+              if (!wifiPass) {
+                copyBtn.classList.add("hidden");
+              } else {
+                copyBtn.onclick = () => {
+                  navigator.clipboard.writeText(wifiPass).then(() => {
+                    copyBtn.textContent = "Copied ✓";
+                    copyBtn.style.background = "#34d399";
+                    setTimeout(() => {
+                      copyBtn.textContent = "Copy Pass";
+                      copyBtn.style.background = "#10b981";
+                    }, 2200);
+                  });
+                };
+              }
+            }
             return;
           }
 
@@ -680,6 +1018,7 @@
       document.getElementById("createSingleBtn").onclick = async () => {
         const id = document.getElementById("newCardId").value.trim();
         const clientName = document.getElementById("newClientName").value.trim();
+        const logoUrl = cleanUrl(document.getElementById("newLogoUrl").value);
         const targetUrl = cleanUrl(document.getElementById("newTargetUrl").value);
         if (!id) return showToast("Enter a Card ID first");
 
@@ -689,9 +1028,13 @@
 
         await setDoc(ref, {
           clientName,
+          logoUrl,
           targetUrl,
           useHub: false,
           hubButtons: [],
+          upiId: "",
+          wifiSsid: "",
+          wifiPass: "",
           active: true,
           scans: 0,
           createdAt: serverTimestamp(),
@@ -700,6 +1043,7 @@
 
         document.getElementById("newCardId").value = "";
         document.getElementById("newClientName").value = "";
+        document.getElementById("newLogoUrl").value = "";
         document.getElementById("newTargetUrl").value = "";
         showToast(`Created ${id}`);
         await loadCards();
@@ -720,9 +1064,13 @@
           if (!existing.exists()) {
             await setDoc(ref, {
               clientName: "",
+              logoUrl: "",
               targetUrl: "",
               useHub: false,
               hubButtons: [],
+              upiId: "",
+              wifiSsid: "",
+              wifiPass: "",
               active: true,
               scans: 0,
               createdAt: serverTimestamp(),
@@ -734,6 +1082,10 @@
         await loadCards();
         document.getElementById("tabCards").click();
       };
+
+      // Live Logo Preview in Modal
+      document.getElementById("modalLogoUrl").oninput = () => updateModalLogoPreview();
+      document.getElementById("modalName").oninput = () => updateModalLogoPreview();
 
       // Modal Controls
       document.getElementById("modalMode").onchange = (e) => {
@@ -749,8 +1101,12 @@
       document.getElementById("saveModalBtn").onclick = async () => {
         if (!currentEditId) return;
         const clientName = document.getElementById("modalName").value.trim();
+        const logoUrl = cleanUrl(document.getElementById("modalLogoUrl").value);
         const useHub = document.getElementById("modalMode").value === "hub";
         const targetUrl = cleanUrl(document.getElementById("modalUrl").value);
+        const upiId = document.getElementById("modalUpiId").value.trim();
+        const wifiSsid = document.getElementById("modalWifiSsid").value.trim();
+        const wifiPass = document.getElementById("modalWifiPass").value.trim();
 
         const hubButtons = [];
         document.querySelectorAll("#hubRows .hub-row").forEach((row) => {
@@ -761,15 +1117,32 @@
 
         await updateDoc(doc(db, "cards", currentEditId), {
           clientName,
+          logoUrl,
           useHub,
           targetUrl,
-          hubButtons
+          hubButtons,
+          upiId,
+          wifiSsid,
+          wifiPass
         });
 
         document.getElementById("editModal").classList.add("hidden");
         showToast(`Saved ${currentEditId}`);
         loadCards();
       };
+    }
+
+    function updateModalLogoPreview() {
+      const preview = document.getElementById("modalLogoPreview");
+      const url = cleanUrl(document.getElementById("modalLogoUrl").value);
+      const name = (document.getElementById("modalName").value || "★").trim();
+      const initial = name.charAt(0).toUpperCase();
+
+      if (url) {
+        preview.innerHTML = `<img src="${esc(url)}" alt="Logo" onerror="this.parentElement.textContent='${esc(initial)}'" />`;
+      } else {
+        preview.textContent = initial;
+      }
     }
 
     function addHubRow(label, url) {
@@ -788,8 +1161,14 @@
       currentEditId = item.id;
       document.getElementById("modalIdTitle").textContent = item.id;
       document.getElementById("modalName").value = item.clientName || "";
+      document.getElementById("modalLogoUrl").value = cleanUrl(item.logoUrl);
       document.getElementById("modalUrl").value = cleanUrl(item.targetUrl);
+      document.getElementById("modalUpiId").value = item.upiId || "";
+      document.getElementById("modalWifiSsid").value = item.wifiSsid || "";
+      document.getElementById("modalWifiPass").value = item.wifiPass || "";
       document.getElementById("modalMode").value = item.useHub ? "hub" : "direct";
+
+      updateModalLogoPreview();
 
       const isHub = Boolean(item.useHub);
       document.getElementById("directSection").classList.toggle("hidden", isHub);
@@ -799,7 +1178,7 @@
       container.innerHTML = "";
       const list = (Array.isArray(item.hubButtons) && item.hubButtons.length)
         ? item.hubButtons
-        : [{ label: "⭐ Leave Google Review", url: cleanUrl(item.targetUrl) }, { label: "💬 Chat on WhatsApp", url: "" }];
+        : [{ label: "Leave Google Review", url: cleanUrl(item.targetUrl) }, { label: "WhatsApp", url: "" }];
       list.forEach(b => addHubRow(b.label, b.url));
 
       document.getElementById("editModal").classList.remove("hidden");
@@ -835,7 +1214,8 @@
       snap.forEach((d) => {
         const data = d.data();
         scanSum += data.scans || 0;
-        const linked = data.useHub ? (data.hubButtons?.length > 0) : Boolean(cleanUrl(data.targetUrl));
+        const hasHubExtras = Boolean((data.upiId || "").trim() || (data.wifiSsid || "").trim());
+        const linked = data.useHub ? (data.hubButtons?.length > 0 || hasHubExtras) : Boolean(cleanUrl(data.targetUrl));
         if (data.active && linked) linkedSum++;
         cardsCache.push({ id: d.id, ...data });
       });
@@ -866,26 +1246,44 @@
         const cardLink = `${baseUrl}?c=${encodeURIComponent(item.id)}`;
         const lastTime = item.lastScanned?.toDate ? item.lastScanned.toDate().toLocaleString() : "Never";
         const cleanedTarget = cleanUrl(item.targetUrl);
-        const isLinked = item.useHub ? (item.hubButtons?.length > 0) : Boolean(cleanedTarget);
+        const cleanedLogo = cleanUrl(item.logoUrl);
+        const hasHubExtras = Boolean((item.upiId || "").trim() || (item.wifiSsid || "").trim());
+        const isLinked = item.useHub ? (item.hubButtons?.length > 0 || hasHubExtras) : Boolean(cleanedTarget);
 
         const badgeClass = !item.active ? "b-paused" : (isLinked ? "b-active" : "b-blank");
         const badgeText = !item.active ? "Paused" : (isLinked ? "● Active" : "Unlinked");
+
+        const extrasList = [];
+        if (item.hubButtons?.length) extrasList.push(`${item.hubButtons.length} links`);
+        if ((item.upiId || "").trim()) extrasList.push("UPI");
+        if ((item.wifiSsid || "").trim()) extrasList.push("Wi-Fi");
+
         const destText = item.useHub
-          ? `Choice Hub (${item.hubButtons?.length || 0} buttons)`
+          ? `Choice Hub (${extrasList.join(" + ") || "0 buttons"})`
           : (cleanedTarget || "No destination assigned yet");
+
+        const initial = (item.clientName || item.id).charAt(0).toUpperCase();
+        const logoHtml = cleanedLogo
+          ? `<img src="${esc(cleanedLogo)}" alt="" onerror="this.parentElement.textContent='${esc(initial)}'" />`
+          : esc(initial);
 
         const div = document.createElement("div");
         div.className = "card";
         div.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <strong class="mono" style="font-size:15px;">${esc(item.id)}</strong>
-              <span class="badge ${badgeClass}">${badgeText}</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:9px;">
+              <div class="admin-card-logo">${logoHtml}</div>
+              <div>
+                <div style="display:flex; align-items:center; gap:7px;">
+                  <strong class="mono" style="font-size:15px;">${esc(item.id)}</strong>
+                  <span class="badge ${badgeClass}">${badgeText}</span>
+                </div>
+                <div style="font-weight:700; font-size:15px; margin-top:1px;">${esc(item.clientName || "Unnamed Client")}</div>
+              </div>
             </div>
             <span style="font-size:12px; color:var(--muted);">Scans: <strong style="color:var(--text);">${item.scans || 0}</strong></span>
           </div>
 
-          <div style="font-weight:700; font-size:16px; margin-bottom:2px;">${esc(item.clientName || "Unnamed Client")}</div>
           <div style="font-size:13px; color:#334155; word-break:break-all;">→ ${esc(destText)}</div>
 
           <div class="nfc-bar">
@@ -928,3 +1326,4 @@
   </script>
 </body>
 </html>
+
