@@ -69,7 +69,7 @@
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ==================== CUSTOMER VIEW (BENTO STUDIO DESIGN) ==================== */
+    /* ==================== BRANDED LOGO SPLASH LOADER ==================== */
     .cust-wrap {
       min-height: 100dvh;
       display: flex;
@@ -91,28 +91,85 @@
 
     .cust-box {
       width: 100%;
-      max-width: 400px;
+      max-width: 390px;
       background: rgba(15, 23, 42, 0.85);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
       border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 28px;
-      padding: 34px 24px;
+      border-radius: 30px;
+      padding: 38px 24px;
       text-align: center;
       box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.75);
     }
 
-    .spinner {
-      width: 38px;
-      height: 38px;
-      border: 3px solid rgba(56, 189, 248, 0.2);
-      border-top-color: #38bdf8;
-      border-radius: 50%;
-      margin: 0 auto 16px;
-      animation: spin 0.75s linear infinite;
+    .brand-loader-stage {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
 
+    .brand-loader-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 24px;
+      border: 2.5px solid rgba(56, 189, 248, 0.18);
+      border-top-color: #38bdf8;
+      border-right-color: #3b82f6;
+      animation: spin 1s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+    }
+
+    .brand-loader-core {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.5);
+      animation: logoBreathe 1.8s ease-in-out infinite;
+      overflow: hidden;
+    }
+
+    .brand-loader-core img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #fff;
+      padding: 6px;
+    }
+
+    .loader-dots {
+      display: inline-flex;
+      gap: 5px;
+      margin-top: 12px;
+    }
+    .loader-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #38bdf8;
+      animation: dotBounce 1.2s infinite ease-in-out;
+    }
+    .loader-dots span:nth-child(2) { animation-delay: 0.18s; }
+    .loader-dots span:nth-child(3) { animation-delay: 0.36s; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes logoBreathe {
+      0%, 100% { transform: scale(0.95); }
+      50% { transform: scale(1.03); }
+    }
+    @keyframes dotBounce {
+      0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+      40% { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* ==================== CUSTOMER BENTO HUB ==================== */
     .bento-feed {
       width: 100%;
       max-width: 420px;
@@ -313,6 +370,9 @@
     .ic-ig     { background: rgba(236, 72, 153, 0.15); border: 1px solid rgba(236, 72, 153, 0.26); color: #f472b6; }
     .ic-fb     { background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.26); color: #60a5fa; }
     .ic-yt     { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.26); color: #f87171; }
+    .ic-x      { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.22); color: #f8fafc; }
+    .ic-tg     { background: rgba(14, 165, 233, 0.16); border: 1px solid rgba(14, 165, 233, 0.28); color: #38bdf8; }
+    .ic-in     { background: rgba(37, 99, 235, 0.18); border: 1px solid rgba(96, 165, 250, 0.3); color: #93c5fd; }
     .ic-call   { background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.26); color: #38bdf8; }
     .ic-web    { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.26); color: #fbbf24; }
     .ic-wifi   { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.28); color: #34d399; }
@@ -396,7 +456,7 @@
       background: linear-gradient(145deg, rgba(22, 31, 51, 0.88) 0%, rgba(13, 19, 34, 0.94) 100%);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 28px;
-      padding: 22px 20px;
+      padding: 24px 20px;
       text-align: center;
       box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.65);
     }
@@ -431,16 +491,15 @@
     }
 
     .agency-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+      display: flex;
+      flex-wrap: wrap;
       gap: 9px;
-    }
-    .agency-actions.single {
-      grid-template-columns: 1fr;
+      justify-content: center;
     }
 
     .agency-contact-btn {
-      display: flex;
+      flex: 1 1 105px;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
@@ -452,6 +511,12 @@
       transition: transform 0.14s ease, opacity 0.15s ease;
     }
     .agency-contact-btn:active { transform: scale(0.97); }
+
+    .btn-wa-pill {
+      background: #22c55e;
+      color: #052e16;
+      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.28);
+    }
 
     .btn-call-pill {
       background: #ffffff;
@@ -465,10 +530,51 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
-    .agency-details-row {
-      margin-top: 12px;
-      font-size: 11.5px;
-      color: #64748b;
+    /* Linktree-Style Circular Social Handle Icons Row */
+    .agency-socials-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .social-circle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      overflow: hidden;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .social-circle-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+    }
+    .social-circle-btn:active { transform: scale(0.92); }
+    .social-circle-btn svg { width: 20px; height: 20px; }
+    .social-circle-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+    .agency-email-display {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 5px 12px;
+      border-radius: 999px;
       word-break: break-all;
     }
 
@@ -721,7 +827,7 @@
     }
     .hub-row-top {
       display: grid;
-      grid-template-columns: 115px 1fr 34px;
+      grid-template-columns: 118px 1fr 34px;
       gap: 6px;
       margin-bottom: 6px;
     }
@@ -774,10 +880,19 @@
 
   <!-- 1. CUSTOMER SCREEN (?c=card001) -->
   <div id="customerView" class="cust-wrap center-mode hidden">
+    <!-- Branded Logo Splash Preloader -->
     <div id="custStatusBox" class="cust-box animate-in">
-      <div id="custSpinner" class="spinner"></div>
-      <h2 id="custTitle" style="margin:0 0 6px; font-size:20px;">Opening Link...</h2>
-      <p id="custMsg" style="margin:0; color:#94a3b8; font-size:14px;">Please wait a moment.</p>
+      <div id="custLoaderStage" class="brand-loader-stage">
+        <div class="brand-loader-ring"></div>
+        <div id="custLoaderCore" class="brand-loader-core">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+      </div>
+      <h2 id="custTitle" style="margin:0 0 4px; font-size:20px; font-weight:800; letter-spacing:-0.02em;">TapLink NFC</h2>
+      <p id="custMsg" style="margin:0; color:#94a3b8; font-size:13.5px;">Connecting securely...</p>
+      <div id="custLoaderDots" class="loader-dots"><span></span><span></span><span></span></div>
     </div>
 
     <div id="custHubFeed" class="bento-feed hidden animate-in">
@@ -829,16 +944,25 @@
         <p class="agency-sub" id="agencyBrandSub">Boost your Google reviews, UPI payments &amp; social links with one tap.</p>
 
         <div id="agencyActionsGrid" class="agency-actions hidden">
+          <a id="agencyWaBtn" href="#" class="agency-contact-btn btn-wa-pill hidden">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.37-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/></svg>
+            <span>WhatsApp</span>
+          </a>
           <a id="agencyCallBtn" href="#" class="agency-contact-btn btn-call-pill hidden">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            <span id="agencyCallLabel">Call / WhatsApp</span>
+            <span>Call Us</span>
           </a>
           <a id="agencyEmailBtn" href="#" class="agency-contact-btn btn-mail-pill hidden">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
             <span>Gmail Us</span>
           </a>
         </div>
-        <div id="agencyDetailsText" class="agency-details-row"></div>
+
+        <!-- Circular Social Handle Icons Row (Linktree Style) -->
+        <div id="agencySocialsRow" class="agency-socials-row hidden"></div>
+
+        <!-- Visible Gmail Address -->
+        <div id="agencyEmailText" class="agency-email-display hidden"></div>
       </div>
     </div>
   </div>
@@ -903,21 +1027,39 @@
       <!-- TAB 2: CREATE CARDS & AGENCY FOOTER SETTINGS -->
       <div id="panelCreate" class="hidden animate-in">
         <div class="card" style="border: 1.5px solid #bfdbfe;">
-          <h3 style="margin:0 0 4px; font-size:16px; color:#1d4ed8;">Your Contact Card (Bottom of All Hubs)</h3>
-          <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">Shown when customers scroll down on any card so new shopkeepers can call or email you.</p>
+          <h3 style="margin:0 0 4px; font-size:16px; color:#1d4ed8;">Your Contact Card &amp; Social Handles</h3>
+          <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">Shown at the bottom of every hub. Your Gmail is visible; your phone numbers stay hidden behind the buttons.</p>
+
           <label>Your Brand / Agency Heading</label>
           <input id="cfgBrandName" type="text" placeholder="Want a Smart Tap Card for your business?" />
+
+          <label>Your TapLink Logo URL (Optional — shown on loading screen)</label>
+          <input id="cfgLogoUrl" type="url" placeholder="https://.../your-logo.png" />
+
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
             <div>
-              <label>Your Phone / WhatsApp #</label>
-              <input id="cfgPhone" type="tel" placeholder="+91 9876543210" />
+              <label>Call Number (Hidden)</label>
+              <input id="cfgPhone" type="tel" placeholder="8433469933" />
             </div>
             <div>
-              <label>Your Gmail Address</label>
-              <input id="cfgEmail" type="email" placeholder="yourname@gmail.com" />
+              <label>WhatsApp # or Link (Hidden)</label>
+              <input id="cfgWhatsapp" type="text" placeholder="919149920327 or wa.me/..." />
             </div>
           </div>
-          <button id="saveAgencyBtn" class="btn btn-green">Save Contact Details</button>
+
+          <label>Your Gmail Address (Shown Visibly)</label>
+          <input id="cfgEmail" type="email" placeholder="y.p.s.h.1.6.2.5@gmail.com" />
+
+          <!-- Add Unlimited Social Handle Circles -->
+          <div class="modal-section-box" style="margin-top:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <label style="margin:0; color:#0f172a;">Your Social Handle Icons (Linktree Style Row)</label>
+              <button id="addAgencySocialBtn" type="button" style="background:none; border:none; color:#2563eb; font-weight:700; font-size:12px; cursor:pointer;">+ Add Handle</button>
+            </div>
+            <div id="agencySocialRows"></div>
+          </div>
+
+          <button id="saveAgencyBtn" class="btn btn-green">Save Contact &amp; Handles</button>
         </div>
 
         <div class="card">
@@ -1075,9 +1217,12 @@
       instagram: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`,
       facebook: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>`,
       youtube: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.81zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"/></svg>`,
+      twitter: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`,
+      telegram: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>`,
+      linkedin: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>`,
       call: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
       upi: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13l8.5 8"/><path d="M6 13h3a4 4 0 0 0 0-8"/></svg>`,
-      link: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`
+      link: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`
     };
 
     const ARROW_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
@@ -1103,7 +1248,16 @@
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    // Parses smartphone model/OS & browser for proof history without infringing privacy
+    function buildWhatsappHref(rawWa) {
+      const val = String(rawWa || "").trim();
+      if (!val) return "";
+      if (/^https?:\/\//i.test(val)) return val;
+      if (/wa\.me\//i.test(val)) return "https://" + val.replace(/^\/+/, "");
+      let digits = val.replace(/[^\d]/g, "");
+      if (digits.length === 10) digits = "91" + digits;
+      return `https://wa.me/${digits}?text=${encodeURIComponent("Hi! I scanned a Smart Tap Card and want one for my business.")}`;
+    }
+
     function getDeviceSummary() {
       const ua = navigator.userAgent || "";
       let os = "Unknown OS";
@@ -1131,13 +1285,13 @@
 
     function buildLogEntry(type, summary, existingLogs) {
       const entry = {
-        type, // "scan" or "admin"
+        type,
         ts: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "medium" }),
         iso: new Date().toISOString(),
         summary
       };
       const prev = Array.isArray(existingLogs) ? existingLogs : [];
-      return [entry, ...prev].slice(0, 60); // Keep newest 60 entries per card
+      return [entry, ...prev].slice(0, 60);
     }
 
     function resolveButtonVisuals(btnObj, isFirst) {
@@ -1158,6 +1312,9 @@
         else if (l.includes("instagram") || u.includes("instagram.com")) resolved = "instagram";
         else if (l.includes("facebook") || u.includes("facebook.com") || u.includes("fb.com")) resolved = "facebook";
         else if (l.includes("youtube") || u.includes("youtube.com") || u.includes("youtu.be")) resolved = "youtube";
+        else if (u.includes("x.com") || u.includes("twitter.com")) resolved = "twitter";
+        else if (u.includes("t.me") || u.includes("telegram")) resolved = "telegram";
+        else if (u.includes("linkedin.com")) resolved = "linkedin";
         else if (u.startsWith("tel:") || l.includes("call") || l.includes("phone")) resolved = "call";
         else resolved = "web";
       }
@@ -1168,6 +1325,9 @@
         instagram: { html: SVG_ICONS.instagram, cls: "ic-ig",     stars: false, sub: "Follow latest updates" },
         facebook:  { html: SVG_ICONS.facebook,  cls: "ic-fb",     stars: false, sub: "Connect on Facebook" },
         youtube:   { html: SVG_ICONS.youtube,   cls: "ic-yt",     stars: false, sub: "Watch on YouTube" },
+        twitter:   { html: SVG_ICONS.twitter,   cls: "ic-x",      stars: false, sub: "Follow on X" },
+        telegram:  { html: SVG_ICONS.telegram,  cls: "ic-tg",     stars: false, sub: "Join on Telegram" },
+        linkedin:  { html: SVG_ICONS.linkedin,  cls: "ic-in",     stars: false, sub: "Connect on LinkedIn" },
         call:      { html: SVG_ICONS.call,      cls: "ic-call",   stars: false, sub: "Tap to call" },
         upi:       { html: SVG_ICONS.upi,       cls: "ic-upi",    stars: false, sub: "GPay · PhonePe · Paytm · BHIM" },
         web:       { html: SVG_ICONS.link,      cls: "ic-web",    stars: false, sub: "" }
@@ -1179,41 +1339,77 @@
       return String(text || "").replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\u2600-\u27BF]+\s*/u, "").trim() || text;
     }
 
+    function hidePreloaderWithError(title, msg) {
+      document.getElementById("custLoaderStage").classList.add("hidden");
+      document.getElementById("custLoaderDots").classList.add("hidden");
+      document.getElementById("custTitle").textContent = title;
+      document.getElementById("custMsg").textContent = msg;
+    }
+
     function renderAgencyFooter(cfg) {
       const brandName = (cfg?.brandName || "").trim();
-      const phone = (cfg?.phone || "").trim();
+      const agencyLogo = cleanUrl(cfg?.logoUrl);
+      let rawPhone = (cfg?.phone || "").trim();
+      let rawWhatsapp = (cfg?.whatsapp || "").trim();
       const email = (cfg?.email || "").trim();
+      const socials = Array.isArray(cfg?.socials) ? cfg.socials.filter(s => cleanUrl(s.url)) : [];
+
+      if (agencyLogo) {
+        document.getElementById("custLoaderCore").innerHTML = `<img src="${esc(agencyLogo)}" alt="Logo" />`;
+      }
+
+      if (rawPhone.includes("wa.me")) {
+        const parts = rawPhone.split("#");
+        rawPhone = parts[0].replace(/[^\d+]/g, "");
+        if (!rawWhatsapp && parts[1]) rawWhatsapp = parts[1];
+      }
 
       if (brandName) {
         document.getElementById("agencyBrandTitle").textContent = brandName;
       }
 
       const actionsGrid = document.getElementById("agencyActionsGrid");
+      const waBtn = document.getElementById("agencyWaBtn");
       const callBtn = document.getElementById("agencyCallBtn");
       const emailBtn = document.getElementById("agencyEmailBtn");
-      const detailsRow = document.getElementById("agencyDetailsText");
+      const emailText = document.getElementById("agencyEmailText");
+      const socialsRow = document.getElementById("agencySocialsRow");
 
       let activeCount = 0;
-      const infoParts = [];
 
-      if (phone) {
+      const waHref = buildWhatsappHref(rawWhatsapp);
+      if (waHref) {
         activeCount++;
-        const digits = phone.replace(/[^\d+]/g, "");
-        callBtn.href = `tel:${digits}`;
-        callBtn.classList.remove("hidden");
-        infoParts.push(phone);
+        waBtn.href = waHref;
+        waBtn.classList.remove("hidden");
       }
+
+      const callDigits = rawPhone.replace(/[^\d+]/g, "");
+      if (callDigits) {
+        activeCount++;
+        callBtn.href = `tel:${callDigits}`;
+        callBtn.classList.remove("hidden");
+      }
+
       if (email) {
         activeCount++;
         emailBtn.href = `mailto:${email}?subject=${encodeURIComponent("Inquiry for Smart NFC & QR Card")}`;
         emailBtn.classList.remove("hidden");
-        infoParts.push(email);
+        emailText.textContent = email;
+        emailText.classList.remove("hidden");
       }
 
       if (activeCount > 0) {
         actionsGrid.classList.remove("hidden");
-        if (activeCount === 1) actionsGrid.classList.add("single");
-        detailsRow.textContent = infoParts.join("  •  ");
+      }
+
+      if (socials.length > 0) {
+        socialsRow.classList.remove("hidden");
+        socialsRow.innerHTML = socials.map(s => {
+          const url = cleanUrl(s.url);
+          const vis = resolveButtonVisuals({ iconType: s.iconType || "auto", iconUrl: s.iconUrl, url, label: s.iconType }, false);
+          return `<a class="social-circle-btn" href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(s.iconType || 'Social')}">${vis.html}</a>`;
+        }).join("");
       }
     }
 
@@ -1230,10 +1426,13 @@
             getDoc(cfgRef).catch(() => null)
           ]);
 
+          const agencyData = cfgSnap && cfgSnap.exists() ? cfgSnap.data() : {};
+          if (cleanUrl(agencyData.logoUrl)) {
+            document.getElementById("custLoaderCore").innerHTML = `<img src="${esc(cleanUrl(agencyData.logoUrl))}" alt="Logo" />`;
+          }
+
           if (!snap.exists()) {
-            document.getElementById("custSpinner").classList.add("hidden");
-            document.getElementById("custTitle").textContent = "Card Not Found";
-            document.getElementById("custMsg").textContent = "This card ID is not registered.";
+            hidePreloaderWithError("Card Not Found", "This card ID is not registered.");
             return;
           }
 
@@ -1245,13 +1444,10 @@
           const hasHubContent = buttons.length > 0 || hasUpi || hasWifi;
 
           if (!data.active || (!data.useHub && !target) || (data.useHub && !hasHubContent)) {
-            document.getElementById("custSpinner").classList.add("hidden");
-            document.getElementById("custTitle").textContent = "Card Not Activated Yet";
-            document.getElementById("custMsg").textContent = "Please contact the card provider to activate this card.";
+            hidePreloaderWithError("Card Not Activated Yet", "Please contact the card provider to activate this card.");
             return;
           }
 
-          // Record timestamped device + destination proof in history
           const activeDestSummary = data.useHub
             ? `Choice Hub (${buttons.length} links${hasUpi ? " + UPI" : ""}${hasWifi ? " + Wi-Fi" : ""})`
             : target;
@@ -1346,16 +1542,14 @@
               }
             }
 
-            renderAgencyFooter(cfgSnap && cfgSnap.exists() ? cfgSnap.data() : {});
+            renderAgencyFooter(agencyData);
             return;
           }
 
           await Promise.race([logWrite, new Promise(r => setTimeout(r, 350))]);
           window.location.replace(target);
         } catch (err) {
-          document.getElementById("custSpinner").classList.add("hidden");
-          document.getElementById("custTitle").textContent = "Connection Error";
-          document.getElementById("custMsg").textContent = "Please tap or scan the card again.";
+          hidePreloaderWithError("Connection Error", "Please tap or scan the card again.");
         }
       })();
     } else {
@@ -1401,12 +1595,29 @@
 
       document.getElementById("searchBox").oninput = () => renderCards();
 
+      document.getElementById("addAgencySocialBtn").onclick = () => addAgencySocialRow({ iconType: "instagram", url: "", iconUrl: "" });
+
       document.getElementById("saveAgencyBtn").onclick = async () => {
         const brandName = document.getElementById("cfgBrandName").value.trim();
+        const logoUrl = cleanUrl(document.getElementById("cfgLogoUrl").value);
         const phone = document.getElementById("cfgPhone").value.trim();
+        const whatsapp = document.getElementById("cfgWhatsapp").value.trim();
         const email = document.getElementById("cfgEmail").value.trim();
-        await setDoc(doc(db, "settings", "agency"), { brandName, phone, email }, { merge: true });
-        showToast("Saved your contact card details!");
+
+        const socials = [];
+        document.querySelectorAll("#agencySocialRows .hub-row").forEach((row) => {
+          const iconType = row.querySelector(".soc-icon-type").value;
+          const url = cleanUrl(row.querySelector(".soc-url").value);
+          const iconUrl = cleanUrl(row.querySelector(".soc-icon-url").value);
+          if (url) socials.push({ iconType, url, iconUrl });
+        });
+
+        try {
+          await setDoc(doc(db, "settings", "agency"), { brandName, logoUrl, phone, whatsapp, email, socials }, { merge: true });
+          showToast("Saved contact & social handles!");
+        } catch (err) {
+          showToast("Error: " + (err.code || err.message));
+        }
       };
 
       document.getElementById("createSingleBtn").onclick = async () => {
@@ -1547,14 +1758,52 @@
       };
     }
 
+    function addAgencySocialRow(sData) {
+      const s = sData || {};
+      const iconType = s.iconType || "instagram";
+      const div = document.createElement("div");
+      div.className = "hub-row";
+      div.innerHTML = `
+        <div class="hub-row-top" style="grid-template-columns: 130px 1fr 34px;">
+          <select class="soc-icon-type">
+            <option value="instagram" ${iconType === "instagram" ? "selected" : ""}>Instagram</option>
+            <option value="youtube" ${iconType === "youtube" ? "selected" : ""}>YouTube</option>
+            <option value="facebook" ${iconType === "facebook" ? "selected" : ""}>Facebook</option>
+            <option value="whatsapp" ${iconType === "whatsapp" ? "selected" : ""}>WhatsApp</option>
+            <option value="twitter" ${iconType === "twitter" ? "selected" : ""}>X / Twitter</option>
+            <option value="telegram" ${iconType === "telegram" ? "selected" : ""}>Telegram</option>
+            <option value="linkedin" ${iconType === "linkedin" ? "selected" : ""}>LinkedIn</option>
+            <option value="web" ${iconType === "web" ? "selected" : ""}>Website</option>
+            <option value="custom" ${iconType === "custom" ? "selected" : ""}>🖼️ Custom Logo URL</option>
+          </select>
+          <input class="soc-url" type="url" placeholder="https://instagram.com/yourhandle" value="${esc(s.url || "")}" />
+          <button type="button" class="del-soc-btn">✕</button>
+        </div>
+        <input class="soc-icon-url ${iconType === "custom" ? "" : "hidden"}" type="url" placeholder="Custom Logo URL (https://.../logo.png)" value="${esc(s.iconUrl || "")}" />
+      `;
+      const sel = div.querySelector(".soc-icon-type");
+      const customInp = div.querySelector(".soc-icon-url");
+      sel.onchange = () => customInp.classList.toggle("hidden", sel.value !== "custom");
+      div.querySelector(".del-soc-btn").onclick = () => div.remove();
+      document.getElementById("agencySocialRows").appendChild(div);
+    }
+
     async function loadAgencyConfig() {
       try {
         const snap = await getDoc(doc(db, "settings", "agency"));
+        const rowsContainer = document.getElementById("agencySocialRows");
+        rowsContainer.innerHTML = "";
         if (snap.exists()) {
           const d = snap.data();
           document.getElementById("cfgBrandName").value = d.brandName || "";
+          document.getElementById("cfgLogoUrl").value = cleanUrl(d.logoUrl);
           document.getElementById("cfgPhone").value = d.phone || "";
+          document.getElementById("cfgWhatsapp").value = d.whatsapp || "";
           document.getElementById("cfgEmail").value = d.email || "";
+          const socials = Array.isArray(d.socials) && d.socials.length ? d.socials : [{ iconType: "instagram", url: "", iconUrl: "" }];
+          socials.forEach(s => addAgencySocialRow(s));
+        } else {
+          addAgencySocialRow({ iconType: "instagram", url: "", iconUrl: "" });
         }
       } catch (_) {}
     }
@@ -1587,6 +1836,9 @@
             <option value="instagram" ${iconType === "instagram" ? "selected" : ""}>Instagram Logo</option>
             <option value="facebook" ${iconType === "facebook" ? "selected" : ""}>Facebook Logo</option>
             <option value="youtube" ${iconType === "youtube" ? "selected" : ""}>YouTube Logo</option>
+            <option value="twitter" ${iconType === "twitter" ? "selected" : ""}>X / Twitter</option>
+            <option value="telegram" ${iconType === "telegram" ? "selected" : ""}>Telegram</option>
+            <option value="linkedin" ${iconType === "linkedin" ? "selected" : ""}>LinkedIn</option>
             <option value="call" ${iconType === "call" ? "selected" : ""}>Phone Call</option>
             <option value="upi" ${iconType === "upi" ? "selected" : ""}>UPI / Pay</option>
             <option value="web" ${iconType === "web" ? "selected" : ""}>Website Link</option>
