@@ -4,15 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TapLink QR — Dynamic NFC & QR Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
   <style>
     :root {
       --bg: #f4f6fb;
       --surface: #ffffff;
       --navy: #0b1120;
-      --navy-soft: #131c31;
       --primary: #2563eb;
-      --primary-hover: #1d4ed8;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
@@ -24,7 +25,7 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     body {
@@ -38,12 +39,11 @@
     .hidden { display: none !important; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 
-    /* Smooth Animations */
     @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(12px) scale(0.985); }
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .animate-in { animation: fadeSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-in { animation: fadeSlideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
     /* Toast Notification */
     #toast {
@@ -69,83 +69,125 @@
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ==================== CUSTOMER VIEW (DESIGNER DARK GLASS) ==================== */
+    /* ==================== CUSTOMER VIEW (BENTO STUDIO DESIGN) ==================== */
     .cust-wrap {
       min-height: 100dvh;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 20px 16px;
-      background-color: #070b14;
+      justify-content: flex-start;
+      padding: 24px 14px 44px;
+      background-color: #050811;
       background-image:
-        radial-gradient(circle at 18% 15%, rgba(37, 99, 235, 0.24) 0%, transparent 45%),
-        radial-gradient(circle at 82% 82%, rgba(16, 185, 129, 0.14) 0%, transparent 45%);
+        radial-gradient(ellipse 85% 45% at 50% -5%, rgba(56, 189, 248, 0.22), transparent),
+        radial-gradient(circle at 12% 65%, rgba(37, 99, 235, 0.16), transparent 45%),
+        radial-gradient(circle at 88% 85%, rgba(16, 185, 129, 0.12), transparent 45%);
       color: #f8fafc;
+    }
+
+    .cust-wrap.center-mode {
+      justify-content: center;
     }
 
     .cust-box {
       width: 100%;
       max-width: 400px;
-      background: rgba(17, 24, 39, 0.85);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 28px;
-      padding: 32px 24px;
+      padding: 34px 24px;
       text-align: center;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.75);
     }
 
     .spinner {
       width: 38px;
       height: 38px;
-      border: 3.5px solid rgba(59, 130, 246, 0.25);
-      border-top-color: #3b82f6;
+      border: 3px solid rgba(56, 189, 248, 0.2);
+      border-top-color: #38bdf8;
       border-radius: 50%;
       margin: 0 auto 16px;
       animation: spin 0.75s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    .bento-feed {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
     .hub-box {
       width: 100%;
-      max-width: 415px;
-      background: rgba(17, 24, 39, 0.84);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: linear-gradient(180deg, rgba(22, 31, 51, 0.92) 0%, rgba(11, 16, 29, 0.96) 100%);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
       color: #f8fafc;
-      border-radius: 30px;
-      padding: 30px 20px 22px;
-      box-shadow: 0 25px 55px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      border-radius: 32px;
+      overflow: hidden;
+      box-shadow:
+        0 32px 70px -15px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    }
+
+    .hub-banner {
+      height: 92px;
+      width: 100%;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.45), transparent 55%),
+        radial-gradient(circle at 85% 30%, rgba(99, 102, 241, 0.45), transparent 55%),
+        linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+    }
+    .hub-banner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+      background-size: 14px 14px;
+      opacity: 0.35;
+    }
+
+    .hub-body {
+      padding: 0 20px 24px;
     }
 
     .hub-header {
       text-align: center;
+      margin-top: -46px;
       margin-bottom: 24px;
+      position: relative;
+      z-index: 2;
     }
 
     .hub-avatar {
-      width: 80px;
-      height: 80px;
-      border-radius: 24px;
-      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      width: 88px;
+      height: 88px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, #2563eb 0%, #1e3a8a 100%);
       color: #fff;
-      font-size: 32px;
+      font-size: 34px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       margin: 0 auto 14px;
       overflow: hidden;
-      border: 2px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 12px 24px -6px rgba(37, 99, 235, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      border: 4px solid #111827;
+      box-shadow:
+        0 14px 30px -6px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.14);
     }
 
     .hub-avatar.has-logo {
       background: #ffffff;
-      padding: 8px;
-      box-shadow: 0 12px 26px -6px rgba(0, 0, 0, 0.55);
+      padding: 9px;
     }
 
     .hub-avatar img {
@@ -159,25 +201,40 @@
     .hub-avatar.has-logo img { display: block; }
     .hub-avatar.has-logo span { display: none; }
 
+    .hub-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .verified-check {
+      width: 18px;
+      height: 18px;
+      color: #38bdf8;
+      flex-shrink: 0;
+    }
+
     .verified-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       padding: 4px 12px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 500;
+      font-size: 11.5px;
+      font-weight: 600;
       color: #94a3b8;
     }
 
     .verified-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      background: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
     }
 
     .hub-stack {
@@ -186,33 +243,37 @@
       gap: 11px;
     }
 
+    /* Premium Bento Pill Buttons */
     .hub-btn {
       display: flex;
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      padding: 13px 15px;
-      border-radius: 18px;
+      padding: 13px 14px;
+      border-radius: 20px;
       text-decoration: none;
       font-weight: 700;
-      font-size: 15px;
-      background: rgba(255, 255, 255, 0.045);
-      color: #f8fafc;
+      font-size: 14.5px;
+      background: rgba(255, 255, 255, 0.04);
+      color: #f1f5f9;
       border: 1px solid rgba(255, 255, 255, 0.08);
-      transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
     .hub-btn:hover {
-      background: rgba(255, 255, 255, 0.085);
-      border-color: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.18);
     }
     .hub-btn:active { transform: scale(0.975); }
 
     .hub-btn.primary {
-      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
-      border: 1px solid rgba(96, 165, 250, 0.45);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.96) 0%, rgba(29, 78, 216, 0.98) 100%);
+      border: 1px solid rgba(147, 197, 253, 0.45);
       color: #fff;
-      padding: 15px 16px;
-      box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.45);
+      padding: 15px 15px;
+      box-shadow:
+        0 14px 30px -8px rgba(37, 99, 235, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
 
     .hub-btn-left {
@@ -223,56 +284,83 @@
     }
 
     .hub-icon-box {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
       flex-shrink: 0;
+      overflow: hidden;
     }
 
-    .ic-star { background: rgba(255, 255, 255, 0.16); color: #fbbf24; }
-    .ic-upi  { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
-    .ic-wa   { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
-    .ic-ig   { background: rgba(236, 72, 153, 0.18); color: #f472b6; }
-    .ic-fb   { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
-    .ic-web  { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
-    .ic-wifi { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .hub-icon-box svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    .hub-icon-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 5px;
+      background: #fff;
+    }
+
+    .ic-google { background: #ffffff; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18); }
+    .ic-upi    { background: rgba(168, 85, 247, 0.16); border: 1px solid rgba(168, 85, 247, 0.28); color: #d8b4fe; }
+    .ic-wa     { background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.26); color: #4ade80; }
+    .ic-ig     { background: rgba(236, 72, 153, 0.15); border: 1px solid rgba(236, 72, 153, 0.26); color: #f472b6; }
+    .ic-fb     { background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.26); color: #60a5fa; }
+    .ic-yt     { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.26); color: #f87171; }
+    .ic-call   { background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.26); color: #38bdf8; }
+    .ic-web    { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.26); color: #fbbf24; }
+    .ic-wifi   { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.28); color: #34d399; }
+
+    .stars-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      color: #fde047;
+      font-size: 11px;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
 
     .hub-sub {
       display: block;
       font-size: 11.5px;
       font-weight: 500;
-      opacity: 0.78;
-      margin-top: 2px;
+      color: #94a3b8;
+      margin-top: 1px;
+    }
+    .hub-btn.primary .hub-sub {
+      color: rgba(255, 255, 255, 0.88);
     }
 
     .hub-arrow {
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.06);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
-      color: #cbd5e1;
+      color: #94a3b8;
       flex-shrink: 0;
     }
     .hub-btn.primary .hub-arrow {
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.18);
       color: #fff;
     }
 
     /* Built-in Wi-Fi Widget */
     .wifi-card {
-      margin-top: 4px;
-      background: rgba(16, 185, 129, 0.08);
-      border: 1px dashed rgba(16, 185, 129, 0.38);
-      border-radius: 18px;
-      padding: 13px 15px;
+      margin-top: 11px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 78, 59, 0.18) 100%);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      border-radius: 20px;
+      padding: 13px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -293,21 +381,95 @@
       color: #022c22;
       border: none;
       padding: 8px 13px;
-      border-radius: 11px;
+      border-radius: 12px;
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
       transition: transform 0.12s ease, background 0.15s ease;
     }
     .copy-wifi-btn:active { transform: scale(0.94); }
 
-    .hub-footer {
-      margin-top: 20px;
+    /* Scroll-Down Bento Promo & Contact Card (Editable) */
+    .agency-bento {
+      background: linear-gradient(145deg, rgba(22, 31, 51, 0.88) 0%, rgba(13, 19, 34, 0.94) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 28px;
+      padding: 22px 20px;
       text-align: center;
+      box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .agency-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      color: #7dd3fc;
       font-size: 11px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+
+    .agency-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+      margin: 0 0 4px;
+    }
+
+    .agency-sub {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin: 0 0 16px;
+    }
+
+    .agency-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .agency-actions.single {
+      grid-template-columns: 1fr;
+    }
+
+    .agency-contact-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-decoration: none;
+      padding: 12px 12px;
+      border-radius: 15px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.14s ease, opacity 0.15s ease;
+    }
+    .agency-contact-btn:active { transform: scale(0.97); }
+
+    .btn-call-pill {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 6px 16px rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-mail-pill {
+      background: rgba(255, 255, 255, 0.07);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .agency-details-row {
+      margin-top: 12px;
+      font-size: 11.5px;
       color: #64748b;
-      letter-spacing: 0.03em;
+      word-break: break-all;
     }
 
     /* ==================== TOP NAVBAR ==================== */
@@ -392,7 +554,6 @@
       margin-bottom: 14px;
       border: 1px solid var(--border);
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
 
     input, select {
@@ -422,7 +583,6 @@
       margin-bottom: 5px;
     }
 
-    /* Buttons */
     .btn {
       width: 100%;
       padding: 12px 14px;
@@ -442,11 +602,9 @@
     .btn:active { transform: scale(0.97); }
     .btn-dark { background: var(--navy); color: #fff; }
     .btn-light { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
-    .btn-blue-soft { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .btn-green { background: #16a34a; color: #fff; }
     .btn-red { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
 
-    /* Card Action Grid */
     .nfc-bar {
       display: flex;
       align-items: center;
@@ -477,9 +635,7 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.12s ease;
     }
-    .copy-pill:active { transform: scale(0.95); }
 
     .action-grid {
       display: grid;
@@ -503,7 +659,6 @@
     .b-blank { background: #fef3c7; color: #b45309; }
     .b-paused { background: #fee2e2; color: #b91c1c; }
 
-    /* Admin Card Mini Logo */
     .admin-card-logo {
       width: 34px;
       height: 34px;
@@ -541,7 +696,7 @@
     .modal {
       background: #fff;
       width: 100%;
-      max-width: 480px;
+      max-width: 500px;
       border-radius: 24px;
       padding: 22px;
       max-height: 90vh;
@@ -557,12 +712,24 @@
       margin-bottom: 12px;
     }
     .hub-row {
-      display: grid;
-      grid-template-columns: 1fr 1.35fr 36px;
-      gap: 6px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
       margin-bottom: 8px;
     }
-    .hub-row input { margin-bottom: 0; padding: 10px; font-size: 13px; background: #fff; }
+    .hub-row-top {
+      display: grid;
+      grid-template-columns: 115px 1fr 34px;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .hub-row input, .hub-row select {
+      margin-bottom: 0;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      background: #f8fafc;
+    }
     .hub-row button {
       padding: 0;
       border-radius: 10px;
@@ -579,46 +746,78 @@
   <div id="toast">Copied!</div>
 
   <!-- 1. CUSTOMER SCREEN (?c=card001) -->
-  <div id="customerView" class="cust-wrap hidden">
+  <div id="customerView" class="cust-wrap center-mode hidden">
     <div id="custStatusBox" class="cust-box animate-in">
       <div id="custSpinner" class="spinner"></div>
       <h2 id="custTitle" style="margin:0 0 6px; font-size:20px;">Opening Link...</h2>
       <p id="custMsg" style="margin:0; color:#94a3b8; font-size:14px;">Please wait a moment.</p>
     </div>
 
-    <div id="custHubBox" class="hub-box hidden animate-in">
-      <div class="hub-header">
-        <div class="hub-avatar" id="hubAvatarWrap">
-          <img id="hubLogoImg" alt="Brand Logo" />
-          <span id="hubInitial">★</span>
-        </div>
-        <h2 id="hubTitle" style="margin:0 0 6px; font-size:22px; font-weight:800; letter-spacing:-0.02em; color:#fff;">Welcome</h2>
-        <div class="verified-pill">
-          <span class="verified-dot"></span>
-          <span>Tap &amp; Connect Hub</span>
-        </div>
-      </div>
+    <div id="custHubFeed" class="bento-feed hidden animate-in">
+      <!-- Main Shop Card -->
+      <div class="hub-box">
+        <div class="hub-banner"></div>
+        <div class="hub-body">
+          <div class="hub-header">
+            <div class="hub-avatar" id="hubAvatarWrap">
+              <img id="hubLogoImg" alt="Brand Logo" />
+              <span id="hubInitial">★</span>
+            </div>
+            <div class="hub-title-row">
+              <h2 id="hubTitle" style="margin:0; font-size:22px; font-weight:800; letter-spacing:-0.025em; color:#fff;">Welcome</h2>
+              <svg class="verified-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Verified">
+                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <div class="verified-pill">
+              <span class="verified-dot"></span>
+              <span>Official Smart Tap Hub</span>
+            </div>
+          </div>
 
-      <div id="hubLinks" class="hub-stack"></div>
+          <div id="hubLinks" class="hub-stack"></div>
 
-      <!-- Optional One-Tap Wi-Fi Widget -->
-      <div id="hubWifiBox" class="wifi-card hidden" style="margin-top:11px;">
-        <div class="hub-btn-left">
-          <div class="hub-icon-box ic-wifi">📶</div>
-          <div>
-            <div class="wifi-ssid" id="hubWifiSsid">Guest Wi-Fi</div>
-            <div class="wifi-pass mono" id="hubWifiPass">Pass: ••••••••</div>
+          <!-- Optional One-Tap Wi-Fi Widget -->
+          <div id="hubWifiBox" class="wifi-card hidden">
+            <div class="hub-btn-left">
+              <div class="hub-icon-box ic-wifi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>
+                </svg>
+              </div>
+              <div>
+                <div class="wifi-ssid" id="hubWifiSsid">Guest Wi-Fi</div>
+                <div class="wifi-pass mono" id="hubWifiPass">Pass: ••••••••</div>
+              </div>
+            </div>
+            <button type="button" id="hubWifiCopyBtn" class="copy-wifi-btn">Copy Pass</button>
           </div>
         </div>
-        <button type="button" id="hubWifiCopyBtn" class="copy-wifi-btn">Copy Pass</button>
       </div>
 
-      <div class="hub-footer">Instant Smart Tap Card</div>
+      <!-- Scroll-Down Editable Agency Contact Card -->
+      <div id="agencyFooterCard" class="agency-bento">
+        <div class="agency-pill">⚡ Smart NFC &amp; QR Cards</div>
+        <h3 class="agency-title" id="agencyBrandTitle">Want a Smart Tap Card for your business?</h3>
+        <p class="agency-sub" id="agencyBrandSub">Boost your Google reviews, UPI payments &amp; social links with one tap.</p>
+
+        <div id="agencyActionsGrid" class="agency-actions hidden">
+          <a id="agencyCallBtn" href="#" class="agency-contact-btn btn-call-pill hidden">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span id="agencyCallLabel">Call / WhatsApp</span>
+          </a>
+          <a id="agencyEmailBtn" href="#" class="agency-contact-btn btn-mail-pill hidden">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <span>Gmail Us</span>
+          </a>
+        </div>
+        <div id="agencyDetailsText" class="agency-details-row"></div>
+      </div>
     </div>
   </div>
 
   <!-- 2. ADMIN LOGIN -->
-  <div id="loginView" class="cust-wrap hidden">
+  <div id="loginView" class="cust-wrap center-mode hidden">
     <div class="cust-box animate-in" style="text-align:left;">
       <div style="display:flex; align-items:center; gap:10px; margin-bottom:18px;">
         <div class="brand-badge">▣</div>
@@ -646,14 +845,13 @@
         </div>
         <div class="nav-btns">
           <button id="tabCards" class="nav-btn active">Cards (<span id="navCount">0</span>)</button>
-          <button id="tabCreate" class="nav-btn">+ New Card</button>
+          <button id="tabCreate" class="nav-btn">+ New / Settings</button>
           <button id="logoutBtn" class="nav-btn danger">Exit</button>
         </div>
       </div>
     </div>
 
     <div class="container">
-      <!-- Stats -->
       <div class="stats">
         <div class="stat">
           <div class="stat-val" id="totalCards">0</div>
@@ -675,8 +873,27 @@
         <div id="cardsList"></div>
       </div>
 
-      <!-- TAB 2: CREATE CARDS -->
+      <!-- TAB 2: CREATE CARDS & AGENCY FOOTER SETTINGS -->
       <div id="panelCreate" class="hidden animate-in">
+        <!-- Editable Bottom Contact Card Settings -->
+        <div class="card" style="border: 1.5px solid #bfdbfe;">
+          <h3 style="margin:0 0 4px; font-size:16px; color:#1d4ed8;">Your Contact Card (Bottom of All Hubs)</h3>
+          <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">Shown when customers scroll down on any card so new shopkeepers can call or email you.</p>
+          <label>Your Brand / Agency Heading</label>
+          <input id="cfgBrandName" type="text" placeholder="Want a Smart Tap Card for your business?" />
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+              <label>Your Phone / WhatsApp #</label>
+              <input id="cfgPhone" type="tel" placeholder="+91 9876543210" />
+            </div>
+            <div>
+              <label>Your Gmail Address</label>
+              <input id="cfgEmail" type="email" placeholder="yourname@gmail.com" />
+            </div>
+          </div>
+          <button id="saveAgencyBtn" class="btn btn-green">Save Contact Details</button>
+        </div>
+
         <div class="card">
           <h3 style="margin:0 0 4px; font-size:16px;">Create Single Custom Card</h3>
           <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">Create an active card or leave the link empty to assign later.</p>
@@ -730,7 +947,7 @@
       <label>Shop / Client Name</label>
       <input id="modalName" type="text" placeholder="e.g. Decathlon Dehradun" />
 
-      <label>Brand Logo Image URL (Optional)</label>
+      <label>Shop Main Logo URL (Optional)</label>
       <div style="display:flex; gap:8px; align-items:center; margin-bottom:12px;">
         <input id="modalLogoUrl" type="url" placeholder="https://.../logo.png" style="margin-bottom:0;" />
         <div id="modalLogoPreview" class="admin-card-logo" style="width:44px; height:44px;">★</div>
@@ -750,19 +967,17 @@
       <div id="hubSection" class="hidden">
         <div class="modal-section-box">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <label style="margin:0;">Choice Buttons</label>
+            <label style="margin:0;">Choice Buttons &amp; Icons</label>
             <button id="addHubBtn" type="button" style="background:none; border:none; color:#2563eb; font-weight:700; font-size:12px; cursor:pointer;">+ Add Button</button>
           </div>
           <div id="hubRows"></div>
         </div>
 
-        <!-- Optional UPI Payment Button -->
         <div class="modal-section-box">
           <label style="color:#7e22ce;">₹ Direct UPI Payment (Optional)</label>
           <input id="modalUpiId" type="text" placeholder="Merchant UPI ID (e.g. shop@okaxis)" style="margin-bottom:0; background:#fff;" />
         </div>
 
-        <!-- Optional Guest Wi-Fi Card -->
         <div class="modal-section-box">
           <label style="color:#047857;">📶 Guest Wi-Fi Quick-Copy (Optional)</label>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -804,6 +1019,19 @@
     let cardsCache = [];
     let currentEditId = null;
 
+    const SVG_ICONS = {
+      google: `<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.05 21.2 7.24 24 12 24z"/><path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.02C.37 7.47 0 8.93 0 10.48s.37 3.01 1.02 4.3l4.01-3.14z"/><path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.02 6.82l4.01 3.14c.98-2.94 3.73-5.21 6.97-5.21z"/></svg>`,
+      whatsapp: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.37-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/></svg>`,
+      instagram: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`,
+      facebook: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>`,
+      youtube: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.81zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"/></svg>`,
+      call: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
+      upi: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13l8.5 8"/><path d="M6 13h3a4 4 0 0 0 0-8"/></svg>`,
+      link: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`
+    };
+
+    const ARROW_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+
     function showToast(msg) {
       const t = document.getElementById("toast");
       t.textContent = msg;
@@ -825,39 +1053,96 @@
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    // Detects icon style automatically from button label or URL
-    function getButtonMeta(label, url, isFirst) {
-      const l = (label || "").toLowerCase();
-      const u = (url || "").toLowerCase();
-      if (isFirst || l.includes("review") || l.includes("google") || u.includes("g.page") || u.includes("search.google")) {
-        return { icon: "★", cls: "ic-star", sub: "Takes 10 seconds · Rate your visit" };
+    function resolveButtonVisuals(btnObj, isFirst) {
+      const type = btnObj.iconType || "auto";
+      const customIcon = cleanUrl(btnObj.iconUrl);
+      const l = (btnObj.label || "").toLowerCase();
+      const u = (btnObj.url || "").toLowerCase();
+
+      if (type === "custom" && customIcon) {
+        return { html: `<img src="${esc(customIcon)}" alt="" />`, cls: "ic-google", stars: false, sub: "" };
       }
-      if (u.startsWith("upi://") || l.includes("upi") || l.includes("pay")) {
-        return { icon: "₹", cls: "ic-upi", sub: "GPay · PhonePe · Paytm · BHIM" };
+
+      let resolved = type;
+      if (resolved === "auto") {
+        if (isFirst || l.includes("review") || l.includes("google") || u.includes("g.page") || u.includes("search.google")) resolved = "google";
+        else if (u.startsWith("upi://") || l.includes("upi") || l.includes("pay")) resolved = "upi";
+        else if (l.includes("whatsapp") || u.includes("wa.me") || u.includes("whatsapp")) resolved = "whatsapp";
+        else if (l.includes("instagram") || u.includes("instagram.com")) resolved = "instagram";
+        else if (l.includes("facebook") || u.includes("facebook.com") || u.includes("fb.com")) resolved = "facebook";
+        else if (l.includes("youtube") || u.includes("youtube.com") || u.includes("youtu.be")) resolved = "youtube";
+        else if (u.startsWith("tel:") || l.includes("call") || l.includes("phone")) resolved = "call";
+        else resolved = "web";
       }
-      if (l.includes("whatsapp") || u.includes("wa.me") || u.includes("whatsapp")) {
-        return { icon: "💬", cls: "ic-wa", sub: "" };
-      }
-      if (l.includes("instagram") || u.includes("instagram.com")) {
-        return { icon: "📸", cls: "ic-ig", sub: "" };
-      }
-      if (l.includes("facebook") || u.includes("facebook.com") || u.includes("fb.com")) {
-        return { icon: "👍", cls: "ic-fb", sub: "" };
-      }
-      return { icon: "🔗", cls: "ic-web", sub: "" };
+
+      const map = {
+        google:    { html: SVG_ICONS.google,    cls: "ic-google", stars: true,  sub: "Tap to rate your experience" },
+        whatsapp:  { html: SVG_ICONS.whatsapp,  cls: "ic-wa",     stars: false, sub: "Direct chat support" },
+        instagram: { html: SVG_ICONS.instagram, cls: "ic-ig",     stars: false, sub: "Follow latest updates" },
+        facebook:  { html: SVG_ICONS.facebook,  cls: "ic-fb",     stars: false, sub: "Connect on Facebook" },
+        youtube:   { html: SVG_ICONS.youtube,   cls: "ic-yt",     stars: false, sub: "Watch on YouTube" },
+        call:      { html: SVG_ICONS.call,      cls: "ic-call",   stars: false, sub: "Tap to call" },
+        upi:       { html: SVG_ICONS.upi,       cls: "ic-upi",    stars: false, sub: "GPay · PhonePe · Paytm · BHIM" },
+        web:       { html: SVG_ICONS.link,      cls: "ic-web",    stars: false, sub: "" }
+      };
+      return map[resolved] || map.web;
     }
 
     function stripLeadingEmoji(text) {
       return String(text || "").replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\u2600-\u27BF]+\s*/u, "").trim() || text;
     }
 
+    function renderAgencyFooter(cfg) {
+      const brandName = (cfg?.brandName || "").trim();
+      const phone = (cfg?.phone || "").trim();
+      const email = (cfg?.email || "").trim();
+
+      if (brandName) {
+        document.getElementById("agencyBrandTitle").textContent = brandName;
+      }
+
+      const actionsGrid = document.getElementById("agencyActionsGrid");
+      const callBtn = document.getElementById("agencyCallBtn");
+      const emailBtn = document.getElementById("agencyEmailBtn");
+      const detailsRow = document.getElementById("agencyDetailsText");
+
+      let activeCount = 0;
+      const infoParts = [];
+
+      if (phone) {
+        activeCount++;
+        const digits = phone.replace(/[^\d+]/g, "");
+        callBtn.href = `tel:${digits}`;
+        callBtn.classList.remove("hidden");
+        infoParts.push(phone);
+      }
+      if (email) {
+        activeCount++;
+        emailBtn.href = `mailto:${email}?subject=${encodeURIComponent("Inquiry for Smart NFC & QR Card")}`;
+        emailBtn.classList.remove("hidden");
+        infoParts.push(email);
+      }
+
+      if (activeCount > 0) {
+        actionsGrid.classList.remove("hidden");
+        if (activeCount === 1) actionsGrid.classList.add("single");
+        detailsRow.textContent = infoParts.join("  •  ");
+      }
+    }
+
     // ==================== 1. CUSTOMER SCAN MODE ====================
     if (cardIdParam) {
-      document.getElementById("customerView").classList.remove("hidden");
+      const custWrap = document.getElementById("customerView");
+      custWrap.classList.remove("hidden");
       (async () => {
         try {
           const ref = doc(db, "cards", cardIdParam);
-          const snap = await getDoc(ref);
+          const cfgRef = doc(db, "settings", "agency");
+          const [snap, cfgSnap] = await Promise.all([
+            getDoc(ref),
+            getDoc(cfgRef).catch(() => null)
+          ]);
+
           if (!snap.exists()) {
             document.getElementById("custSpinner").classList.add("hidden");
             document.getElementById("custTitle").textContent = "Card Not Found";
@@ -879,18 +1164,17 @@
             return;
           }
 
-          // Fire scan count update without blocking redirect speed
           updateDoc(ref, { scans: increment(1), lastScanned: serverTimestamp() }).catch(() => {});
 
           if (data.useHub && hasHubContent) {
+            custWrap.classList.remove("center-mode");
             document.getElementById("custStatusBox").classList.add("hidden");
-            document.getElementById("custHubBox").classList.remove("hidden");
+            document.getElementById("custHubFeed").classList.remove("hidden");
 
             const shop = (data.clientName || "Welcome").trim();
             document.getElementById("hubTitle").textContent = shop;
             document.getElementById("hubInitial").textContent = shop.charAt(0).toUpperCase();
 
-            // Apply Brand Logo if available, with automatic fallback to letter monogram
             const avatarWrap = document.getElementById("hubAvatarWrap");
             const logoImg = document.getElementById("hubLogoImg");
             const logoUrl = cleanUrl(data.logoUrl);
@@ -900,51 +1184,49 @@
               logoImg.src = logoUrl;
             }
 
-            // Build Action Buttons
             let html = buttons.map((b, idx) => {
               const url = cleanUrl(b.url);
-              const meta = getButtonMeta(b.label, url, idx === 0);
+              const meta = resolveButtonVisuals(b, idx === 0);
               const cleanLabel = stripLeadingEmoji(b.label || "Open Link");
               return `
                 <a class="hub-btn ${idx === 0 ? "primary" : ""}" href="${esc(url)}">
                   <div class="hub-btn-left">
-                    <div class="hub-icon-box ${meta.cls}">${meta.icon}</div>
+                    <div class="hub-icon-box ${meta.cls}">${meta.html}</div>
                     <div>
                       <div>${esc(cleanLabel)}</div>
+                      ${meta.stars ? `<div class="stars-strip">★★★★★</div>` : ""}
                       ${meta.sub ? `<span class="hub-sub">${esc(meta.sub)}</span>` : ""}
                     </div>
                   </div>
-                  <div class="hub-arrow">→</div>
+                  <div class="hub-arrow">${ARROW_SVG}</div>
                 </a>
               `;
             }).join("");
 
-            // Append Direct UPI Payment Button if configured
             if (hasUpi) {
               const upiLink = `upi://pay?pa=${encodeURIComponent(data.upiId.trim())}&pn=${encodeURIComponent(shop)}&cu=INR`;
               html += `
                 <a class="hub-btn" href="${esc(upiLink)}">
                   <div class="hub-btn-left">
-                    <div class="hub-icon-box ic-upi">₹</div>
+                    <div class="hub-icon-box ic-upi">${SVG_ICONS.upi}</div>
                     <div>
                       <div>Pay via UPI</div>
                       <span class="hub-sub">GPay · PhonePe · Paytm · BHIM</span>
                     </div>
                   </div>
-                  <div class="hub-arrow">→</div>
+                  <div class="hub-arrow">${ARROW_SVG}</div>
                 </a>
               `;
             }
 
             document.getElementById("hubLinks").innerHTML = html;
 
-            // Show One-Tap Wi-Fi Widget if configured
             if (hasWifi) {
               const wifiBox = document.getElementById("hubWifiBox");
               const wifiPass = (data.wifiPass || "").trim();
               wifiBox.classList.remove("hidden");
               document.getElementById("hubWifiSsid").textContent = data.wifiSsid.trim();
-              document.getElementById("hubWifiPass").textContent = wifiPass ? `Pass: ${wifiPass}` : "Open Network (No Password)";
+              document.getElementById("hubWifiPass").textContent = wifiPass ? `Pass: ${wifiPass}` : "Open Network";
 
               const copyBtn = document.getElementById("hubWifiCopyBtn");
               if (!wifiPass) {
@@ -962,6 +1244,9 @@
                 };
               }
             }
+
+            // Populate bottom agency contact card
+            renderAgencyFooter(cfgSnap && cfgSnap.exists() ? cfgSnap.data() : {});
             return;
           }
 
@@ -979,6 +1264,7 @@
           document.getElementById("loginView").classList.add("hidden");
           document.getElementById("adminView").classList.remove("hidden");
           loadCards();
+          loadAgencyConfig();
         } else {
           document.getElementById("adminView").classList.add("hidden");
           document.getElementById("loginView").classList.remove("hidden");
@@ -1014,7 +1300,15 @@
 
       document.getElementById("searchBox").oninput = () => renderCards();
 
-      // Create Single Card
+      // Save Agency Contact Settings
+      document.getElementById("saveAgencyBtn").onclick = async () => {
+        const brandName = document.getElementById("cfgBrandName").value.trim();
+        const phone = document.getElementById("cfgPhone").value.trim();
+        const email = document.getElementById("cfgEmail").value.trim();
+        await setDoc(doc(db, "settings", "agency"), { brandName, phone, email }, { merge: true });
+        showToast("Saved your contact card details!");
+      };
+
       document.getElementById("createSingleBtn").onclick = async () => {
         const id = document.getElementById("newCardId").value.trim();
         const clientName = document.getElementById("newClientName").value.trim();
@@ -1050,7 +1344,6 @@
         document.getElementById("tabCards").click();
       };
 
-      // Bulk Generate
       document.getElementById("generateBtn").onclick = async () => {
         const prefix = document.getElementById("prefixInput").value.trim() || "card";
         const start = parseInt(document.getElementById("startNumInput").value, 10) || 1;
@@ -1083,18 +1376,16 @@
         document.getElementById("tabCards").click();
       };
 
-      // Live Logo Preview in Modal
       document.getElementById("modalLogoUrl").oninput = () => updateModalLogoPreview();
       document.getElementById("modalName").oninput = () => updateModalLogoPreview();
 
-      // Modal Controls
       document.getElementById("modalMode").onchange = (e) => {
         const isHub = e.target.value === "hub";
         document.getElementById("directSection").classList.toggle("hidden", isHub);
         document.getElementById("hubSection").classList.toggle("hidden", !isHub);
       };
 
-      document.getElementById("addHubBtn").onclick = () => addHubRow("", "");
+      document.getElementById("addHubBtn").onclick = () => addHubRow({ label: "", url: "", iconType: "auto", iconUrl: "" });
       document.getElementById("closeModalBtn").onclick = () => document.getElementById("editModal").classList.add("hidden");
       document.getElementById("cancelModalBtn").onclick = () => document.getElementById("editModal").classList.add("hidden");
 
@@ -1110,9 +1401,11 @@
 
         const hubButtons = [];
         document.querySelectorAll("#hubRows .hub-row").forEach((row) => {
-          const label = row.children[0].value.trim();
-          const url = cleanUrl(row.children[1].value);
-          if (label && url) hubButtons.push({ label, url });
+          const iconType = row.querySelector(".row-icon-type").value;
+          const label = row.querySelector(".row-label").value.trim();
+          const url = cleanUrl(row.querySelector(".row-url").value);
+          const iconUrl = cleanUrl(row.querySelector(".row-icon-url").value);
+          if (label && url) hubButtons.push({ label, url, iconType, iconUrl });
         });
 
         await updateDoc(doc(db, "cards", currentEditId), {
@@ -1132,6 +1425,18 @@
       };
     }
 
+    async function loadAgencyConfig() {
+      try {
+        const snap = await getDoc(doc(db, "settings", "agency"));
+        if (snap.exists()) {
+          const d = snap.data();
+          document.getElementById("cfgBrandName").value = d.brandName || "";
+          document.getElementById("cfgPhone").value = d.phone || "";
+          document.getElementById("cfgEmail").value = d.email || "";
+        }
+      } catch (_) {}
+    }
+
     function updateModalLogoPreview() {
       const preview = document.getElementById("modalLogoPreview");
       const url = cleanUrl(document.getElementById("modalLogoUrl").value);
@@ -1145,15 +1450,39 @@
       }
     }
 
-    function addHubRow(label, url) {
+    function addHubRow(btnData) {
+      const b = typeof btnData === "string" ? { label: btnData, url: "", iconType: "auto", iconUrl: "" } : (btnData || {});
       const div = document.createElement("div");
       div.className = "hub-row";
+      const iconType = b.iconType || "auto";
+
       div.innerHTML = `
-        <input type="text" placeholder="Button Name" value="${esc(label)}" />
-        <input type="url" placeholder="https://..." value="${esc(url)}" />
-        <button type="button">✕</button>
+        <div class="hub-row-top">
+          <select class="row-icon-type">
+            <option value="auto" ${iconType === "auto" ? "selected" : ""}>✨ Auto Icon</option>
+            <option value="google" ${iconType === "google" ? "selected" : ""}>Google Logo</option>
+            <option value="whatsapp" ${iconType === "whatsapp" ? "selected" : ""}>WhatsApp Logo</option>
+            <option value="instagram" ${iconType === "instagram" ? "selected" : ""}>Instagram Logo</option>
+            <option value="facebook" ${iconType === "facebook" ? "selected" : ""}>Facebook Logo</option>
+            <option value="youtube" ${iconType === "youtube" ? "selected" : ""}>YouTube Logo</option>
+            <option value="call" ${iconType === "call" ? "selected" : ""}>Phone Call</option>
+            <option value="upi" ${iconType === "upi" ? "selected" : ""}>UPI / Pay</option>
+            <option value="web" ${iconType === "web" ? "selected" : ""}>Website Link</option>
+            <option value="custom" ${iconType === "custom" ? "selected" : ""}>🖼️ Custom Logo URL</option>
+          </select>
+          <input class="row-label" type="text" placeholder="Button Name (e.g. WhatsApp)" value="${esc(b.label || "")}" />
+          <button type="button" class="del-row-btn">✕</button>
+        </div>
+        <input class="row-url" type="url" placeholder="Destination URL (https://...)" value="${esc(b.url || "")}" />
+        <input class="row-icon-url ${iconType === "custom" ? "" : "hidden"}" type="url" placeholder="Custom Logo Image URL (https://.../icon.png)" value="${esc(b.iconUrl || "")}" style="margin-top:6px;" />
       `;
-      div.querySelector("button").onclick = () => div.remove();
+
+      const sel = div.querySelector(".row-icon-type");
+      const customInp = div.querySelector(".row-icon-url");
+      sel.onchange = () => {
+        customInp.classList.toggle("hidden", sel.value !== "custom");
+      };
+      div.querySelector(".del-row-btn").onclick = () => div.remove();
       document.getElementById("hubRows").appendChild(div);
     }
 
@@ -1178,13 +1507,15 @@
       container.innerHTML = "";
       const list = (Array.isArray(item.hubButtons) && item.hubButtons.length)
         ? item.hubButtons
-        : [{ label: "Leave Google Review", url: cleanUrl(item.targetUrl) }, { label: "WhatsApp", url: "" }];
-      list.forEach(b => addHubRow(b.label, b.url));
+        : [
+            { label: "Leave Google Review", url: cleanUrl(item.targetUrl), iconType: "google", iconUrl: "" },
+            { label: "WhatsApp", url: "", iconType: "whatsapp", iconUrl: "" }
+          ];
+      list.forEach(b => addHubRow(b));
 
       document.getElementById("editModal").classList.remove("hidden");
     }
 
-    // Downloads ONLY the crisp, high-res QR code with zero extra text around it
     function downloadCleanQr(cardId, cardLink) {
       const fg = document.getElementById("qrFg")?.value || "#0b1120";
       const bg = document.getElementById("qrBg")?.value || "#ffffff";
@@ -1238,7 +1569,7 @@
       );
 
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="card" style="text-align:center; color:var(--muted); padding:28px;">No cards found. Tap <strong>+ New Card</strong> above to create one.</div>`;
+        listEl.innerHTML = `<div class="card" style="text-align:center; color:var(--muted); padding:28px;">No cards found. Tap <strong>+ New / Settings</strong> above to create one.</div>`;
         return;
       }
 
@@ -1326,4 +1657,3 @@
   </script>
 </body>
 </html>
-
