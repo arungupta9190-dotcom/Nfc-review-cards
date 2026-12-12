@@ -1050,21 +1050,25 @@
     </div>
   </div>
 
-  <!-- Smart UPI Payment Popup Modal -->
+  <!-- Smart UPI Payment Popup Modal (Direct GPay / PhonePe / Paytm Intents + QR) -->
   <div id="upiPayModal" class="wifi-modal-bg hidden">
     <div class="wifi-modal-card">
       <div style="font-size:12px; font-weight:700; color:#c084fc; text-transform:uppercase; letter-spacing:0.06em;">Instant UPI Payment</div>
       <h3 id="upiModalShopName" style="margin:4px 0 2px; font-size:19px; font-weight:800;">Merchant</h3>
-      <p style="margin:0; font-size:12.5px; color:#94a3b8;">Scan QR with GPay, PhonePe, Paytm or tap below</p>
+      <p style="margin:0; font-size:12.5px; color:#94a3b8;">Tap your UPI app below or scan the QR</p>
       <div class="wifi-qr-frame">
         <img id="upiQrImg" alt="UPI QR Code" />
       </div>
-      <div id="upiModalIdLine" class="mono" style="font-size:12.5px; color:#d8b4fe; word-break:break-all;"></div>
+      <div id="upiModalIdLine" class="mono" style="font-size:12.5px; color:#d8b4fe; word-break:break-all; margin-bottom:12px;"></div>
+
       <div class="upi-modal-actions">
-        <button type="button" id="upiLaunchAppBtn" class="btn" style="background:#9333ea; color:#fff; font-weight:800;">Open UPI App</button>
-        <button type="button" id="upiCopyIdBtn" class="btn" style="background:rgba(255,255,255,0.1); color:#fff; border:1px solid rgba(255,255,255,0.18);">Copy UPI ID</button>
+        <a id="upiGpayLink" href="#" class="btn" style="text-decoration:none; background:#1a73e8; color:#fff; font-weight:800;">GPay</a>
+        <a id="upiPhonepeLink" href="#" class="btn" style="text-decoration:none; background:#5f259f; color:#fff; font-weight:800;">PhonePe</a>
+        <a id="upiPaytmLink" href="#" class="btn" style="text-decoration:none; background:#00baf2; color:#041e2e; font-weight:800;">Paytm</a>
+        <button type="button" id="upiCopyIdBtn" class="btn" style="background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.18);">Copy UPI ID</button>
       </div>
-      <button type="button" id="closeUpiModalBtn" class="btn" style="margin-top:8px; background:transparent; color:#94a3b8;">Close</button>
+
+      <button type="button" id="closeUpiModalBtn" class="btn" style="margin-top:10px; background:transparent; color:#94a3b8;">Close</button>
     </div>
   </div>
 
@@ -1706,6 +1710,20 @@
 
             if (hasUpi && window._activeUpiPayload) {
               const { cleanUpi, shop, standardUpiUri } = window._activeUpiPayload;
+              const isAndroid = /Android/i.test(navigator.userAgent || "");
+              const queryParams = `pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(shop)}&cu=INR`;
+
+              const makeAppUrl = (pkg, iosScheme) => {
+                if (isAndroid) {
+                  return `intent://pay?${queryParams}#Intent;scheme=upi;package=${pkg};end`;
+                }
+                return `${iosScheme}://upi/pay?${queryParams}`;
+              };
+
+              document.getElementById("upiGpayLink").href = makeAppUrl("com.google.android.apps.nbu.paisa.user", "tez");
+              document.getElementById("upiPhonepeLink").href = makeAppUrl("com.phonepe.app", "phonepe");
+              document.getElementById("upiPaytmLink").href = makeAppUrl("net.one97.paytm", "paytmmp");
+
               document.getElementById("openUpiModalBtn").onclick = () => {
                 const qr = new QRious({
                   value: standardUpiUri,
@@ -1719,15 +1737,6 @@
                 document.getElementById("upiModalIdLine").textContent = cleanUpi;
                 document.getElementById("upiQrImg").src = qr.toDataURL("image/png");
                 document.getElementById("upiPayModal").classList.remove("hidden");
-              };
-
-              document.getElementById("upiLaunchAppBtn").onclick = () => {
-                const isAndroid = /Android/i.test(navigator.userAgent || "");
-                if (isAndroid) {
-                  window.location.href = `intent://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(shop)}&cu=INR#Intent;scheme=upi;action=android.intent.action.VIEW;end`;
-                } else {
-                  window.location.href = standardUpiUri;
-                }
               };
 
               document.getElementById("upiCopyIdBtn").onclick = async () => {
