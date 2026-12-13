@@ -1798,7 +1798,6 @@
           let latestLogs = Array.isArray(data.historyLogs) ? [...data.historyLogs] : [];
           let currentScanId = "";
 
-          // Async device + location log writer (does not slow down page render)
           const logPromise = (async () => {
             const richInfo = await getRichDeviceAndLocation();
             const activeDestSummary = data.useHub
@@ -1884,7 +1883,6 @@
               setupHybridWifiWidget(data.wifiSsid, data.wifiPass);
             }
 
-            // Optional visitor name check-in handler
             const checkinToggle = document.getElementById("checkinToggleBtn");
             const checkinForm = document.getElementById("checkinForm");
             checkinToggle.onclick = () => {
@@ -2449,7 +2447,7 @@
             const cleanedTarget = cleanUrl(item.targetUrl);
             const cleanedLogo = cleanUrl(item.logoUrl);
             const hasHubExtras = Boolean((item.upiId || "").trim() || (item.wifiSsid || "").trim());
-            const isLinked = item.useHub ? (data.hubButtons?.length > 0 || hasHubExtras) : Boolean(cleanedTarget);
+            const isLinked = item.useHub ? (item.hubButtons?.length > 0 || hasHubExtras) : Boolean(cleanedTarget);
 
             const badgeClass = !item.active ? "b-paused" : (isLinked ? "b-active" : "b-blank");
             const badgeText = !item.active ? "Paused" : (isLinked ? "● Active" : "Unlinked");
@@ -2539,3 +2537,4 @@
   </script>
 </body>
 </html>
+
