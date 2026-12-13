@@ -258,12 +258,14 @@
     .hub-avatar.has-logo img { display: block; }
     .hub-avatar.has-logo span { display: none; }
 
-    .hub-title-row {
-      display: flex;
+    .hub-title-wrap {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex-wrap: wrap;
       gap: 6px;
       margin-bottom: 6px;
+      max-width: 100%;
     }
 
     .verified-check {
@@ -271,6 +273,7 @@
       height: 18px;
       color: #38bdf8;
       flex-shrink: 0;
+      vertical-align: middle;
     }
 
     .verified-pill {
@@ -468,6 +471,49 @@
       background: rgba(255, 255, 255, 0.08);
       color: #ecfdf5;
       border: 1px solid rgba(16, 185, 129, 0.32);
+    }
+
+    /* Optional Customer Check-In Tag Bar */
+    .checkin-strip {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      text-align: center;
+    }
+    .checkin-toggle-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #94a3b8;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .checkin-form {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .checkin-form input {
+      margin-bottom: 0;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border-radius: 12px;
+    }
+    .checkin-form button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
     }
 
     /* Customer Wi-Fi & UPI QR Popup Modals */
@@ -768,7 +814,8 @@
       gap: 5px;
       transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
     }
-    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
     .btn-dark { background: var(--navy); color: #fff; }
     .btn-blue-soft { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .btn-light { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
@@ -890,8 +937,8 @@
     }
     .hub-row-top {
       display: grid;
-      grid-template-columns: 118px 1fr 34px;
-      gap: 6px;
+      grid-template-columns: 112px 1fr 28px 28px 28px;
+      gap: 4px;
       margin-bottom: 6px;
     }
     .hub-row input, .hub-row select {
@@ -902,12 +949,18 @@
     }
     .hub-row button {
       padding: 0;
-      border-radius: 10px;
+      border-radius: 9px;
       border: none;
-      background: #fee2e2;
-      color: #dc2626;
       font-weight: 800;
       cursor: pointer;
+    }
+    .move-btn {
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .del-row-btn, .del-soc-btn {
+      background: #fee2e2;
+      color: #dc2626;
     }
 
     .log-item {
@@ -934,6 +987,17 @@
       color: var(--muted);
       font-size: 11.5px;
       word-break: break-word;
+    }
+    .tag-note-btn {
+      margin-top: 6px;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -968,7 +1032,7 @@
               <img id="hubLogoImg" alt="Brand Logo" />
               <span id="hubInitial">★</span>
             </div>
-            <div class="hub-title-row">
+            <div class="hub-title-wrap">
               <h2 id="hubTitle" style="margin:0; font-size:22px; font-weight:800; letter-spacing:-0.025em; color:#fff;">Welcome</h2>
               <svg class="verified-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Verified">
                 <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -999,11 +1063,20 @@
             </div>
             <div class="wifi-btn-row">
               <button type="button" id="hubWifiConnectBtn" class="wifi-action-btn wifi-connect-btn">
-                <span>Copy &amp; Open Wi-Fi</span>
+                <span id="hubWifiConnectLabel">Copy &amp; Open Wi-Fi</span>
               </button>
               <button type="button" id="hubWifiQrBtn" class="wifi-action-btn wifi-qr-btn">
                 <span>Scan Wi-Fi QR</span>
               </button>
+            </div>
+          </div>
+
+          <!-- Optional Customer Visitor Check-In (Records Name on Scan Log) -->
+          <div class="checkin-strip">
+            <button type="button" id="checkinToggleBtn" class="checkin-toggle-btn">✍️ Leave your name / review check-in</button>
+            <div id="checkinForm" class="checkin-form hidden">
+              <input id="checkinNameInput" type="text" placeholder="Your Name (e.g. Rahul Sharma)" maxlength="50" />
+              <button type="button" id="checkinSaveBtn">Check In</button>
             </div>
           </div>
         </div>
@@ -1050,25 +1123,26 @@
     </div>
   </div>
 
-  <!-- Smart UPI Payment Popup Modal (Direct GPay / PhonePe / Paytm Intents + QR) -->
+  <!-- Direct-to-Payment UPI Popup Modal -->
   <div id="upiPayModal" class="wifi-modal-bg hidden">
     <div class="wifi-modal-card">
-      <div style="font-size:12px; font-weight:700; color:#c084fc; text-transform:uppercase; letter-spacing:0.06em;">Instant UPI Payment</div>
+      <div style="font-size:12px; font-weight:700; color:#c084fc; text-transform:uppercase; letter-spacing:0.06em;">Direct UPI Payment</div>
       <h3 id="upiModalShopName" style="margin:4px 0 2px; font-size:19px; font-weight:800;">Merchant</h3>
-      <p style="margin:0; font-size:12.5px; color:#94a3b8;">Tap your UPI app below or scan the QR</p>
+      <p id="upiModalAmountHint" style="margin:0; font-size:12.5px; color:#94a3b8;">Tap your UPI app to open the payment screen</p>
       <div class="wifi-qr-frame">
         <img id="upiQrImg" alt="UPI QR Code" />
       </div>
       <div id="upiModalIdLine" class="mono" style="font-size:12.5px; color:#d8b4fe; word-break:break-all; margin-bottom:12px;"></div>
 
       <div class="upi-modal-actions">
-        <a id="upiGpayLink" href="#" class="btn" style="text-decoration:none; background:#1a73e8; color:#fff; font-weight:800;">GPay</a>
-        <a id="upiPhonepeLink" href="#" class="btn" style="text-decoration:none; background:#5f259f; color:#fff; font-weight:800;">PhonePe</a>
-        <a id="upiPaytmLink" href="#" class="btn" style="text-decoration:none; background:#00baf2; color:#041e2e; font-weight:800;">Paytm</a>
-        <button type="button" id="upiCopyIdBtn" class="btn" style="background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.18);">Copy UPI ID</button>
+        <a id="upiGpayLink" href="#" class="btn" style="text-decoration:none; background:#1a73e8; color:#fff; font-weight:800;">Pay on GPay</a>
+        <a id="upiPhonepeLink" href="#" class="btn" style="text-decoration:none; background:#5f259f; color:#fff; font-weight:800;">Pay on PhonePe</a>
+        <a id="upiPaytmLink" href="#" class="btn" style="text-decoration:none; background:#00baf2; color:#041e2e; font-weight:800;">Pay on Paytm</a>
+        <a id="upiAnyAppLink" href="#" class="btn" style="text-decoration:none; background:#10b981; color:#022c22; font-weight:800;">Any UPI App</a>
       </div>
 
-      <button type="button" id="closeUpiModalBtn" class="btn" style="margin-top:10px; background:transparent; color:#94a3b8;">Close</button>
+      <button type="button" id="upiCopyIdBtn" class="btn" style="margin-top:8px; background:rgba(255,255,255,0.1); color:#fff; border:1px solid rgba(255,255,255,0.18);">Copy UPI ID</button>
+      <button type="button" id="closeUpiModalBtn" class="btn" style="margin-top:6px; background:transparent; color:#94a3b8;">Close</button>
     </div>
   </div>
 
@@ -1239,7 +1313,7 @@
       <div id="hubSection" class="hidden">
         <div class="modal-section-box">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <label style="margin:0;">Choice Buttons &amp; Icons</label>
+            <label style="margin:0;">Choice Buttons, Icons &amp; Order</label>
             <button id="addHubBtn" type="button" style="background:none; border:none; color:#2563eb; font-weight:700; font-size:12px; cursor:pointer;">+ Add Button</button>
           </div>
           <div id="hubRows"></div>
@@ -1247,7 +1321,10 @@
 
         <div class="modal-section-box">
           <label style="color:#7e22ce;">₹ Direct UPI Payment (Optional)</label>
-          <input id="modalUpiId" type="text" placeholder="Merchant UPI ID (e.g. shop@okaxis)" style="margin-bottom:0; background:#fff;" />
+          <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:8px;">
+            <input id="modalUpiId" type="text" placeholder="UPI ID (e.g. shop@okaxis)" style="margin-bottom:0; background:#fff;" />
+            <input id="modalUpiAmount" type="number" min="1" step="any" placeholder="Fixed ₹ (Optional)" style="margin-bottom:0; background:#fff;" />
+          </div>
         </div>
 
         <div class="modal-section-box">
@@ -1278,7 +1355,7 @@
       </div>
 
       <p style="margin:0 0 12px; font-size:12px; color:var(--muted);">
-        Timestamped proof of customer scans (phone model/OS, browser &amp; active destination) and admin updates.
+        Timestamped proof of customer scans (phone model, OS, city/location, visitor name) and admin changes.
       </p>
 
       <div id="histList" style="max-height:55vh; overflow-y:auto; margin-bottom:12px;"></div>
@@ -1349,19 +1426,38 @@
       return `https://wa.me/${digits}?text=${encodeURIComponent("Hi! I scanned a Smart Tap Card and want one for my business.")}`;
     }
 
-    function getDeviceSummary() {
+    // Collects exact phone model (via Client Hints when supported) + OS + browser + approximate city/region
+    async function getRichDeviceAndLocation() {
       const ua = navigator.userAgent || "";
       let os = "Unknown OS";
-      if (/Android/i.test(ua)) {
-        const m = ua.match(/Android\s([\d.]+)/i);
-        const modelMatch = ua.match(/;\s*([^;)]+)\s+Build\//i);
-        const model = modelMatch ? ` (${modelMatch[1].trim()})` : "";
-        os = `Android ${m ? m[1] : ""}${model}`.trim();
-      } else if (/iPhone|iPad/i.test(ua)) {
-        const m = ua.match(/OS\s([\d_]+)/i);
-        os = `iPhone / iOS ${m ? m[1].replace(/_/g, ".") : ""}`.trim();
-      } else if (/Windows/i.test(ua)) os = "Windows PC";
-      else if (/Mac OS X/i.test(ua)) os = "macOS";
+      let model = "";
+
+      if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+        try {
+          const hints = await navigator.userAgentData.getHighEntropyValues(["model", "platform", "platformVersion"]);
+          if (hints.model) model = hints.model.trim();
+          if (hints.platform) {
+            os = `${hints.platform} ${hints.platformVersion ? hints.platformVersion.split(".")[0] : ""}`.trim();
+          }
+        } catch (_) {}
+      }
+
+      if (!model || os === "Unknown OS") {
+        if (/Android/i.test(ua)) {
+          const m = ua.match(/Android\s([\d.]+)/i);
+          const modelMatch = ua.match(/;\s*([^;)]+)\s+Build\//i);
+          if (!model && modelMatch && modelMatch[1].trim() !== "K") model = modelMatch[1].trim();
+          if (os === "Unknown OS") os = `Android ${m ? m[1] : ""}`.trim();
+        } else if (/iPhone/i.test(ua)) {
+          const m = ua.match(/OS\s([\d_]+)/i);
+          model = "Apple iPhone";
+          os = `iOS ${m ? m[1].replace(/_/g, ".") : ""}`.trim();
+        } else if (/iPad/i.test(ua)) {
+          model = "Apple iPad";
+          os = "iPadOS";
+        } else if (/Windows/i.test(ua)) os = "Windows PC";
+        else if (/Mac OS X/i.test(ua)) os = "macOS";
+      }
 
       let browser = "Browser";
       if (/SamsungBrowser/i.test(ua)) browser = "Samsung Internet";
@@ -1369,16 +1465,34 @@
       else if (/CriOS|Chrome/i.test(ua)) browser = "Chrome";
       else if (/Safari/i.test(ua)) browser = "Safari";
 
+      let locationStr = "";
+      try {
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 900);
+        const geoRes = await fetch("https://ipapi.co/json/", { signal: controller.signal });
+        clearTimeout(tid);
+        if (geoRes.ok) {
+          const g = await geoRes.json();
+          const parts = [g.city, g.region, g.country_name].filter(Boolean);
+          if (parts.length) locationStr = `📍 ${parts.join(", ")}${g.org ? ` (${g.org})` : ""}`;
+        }
+      } catch (_) {}
+
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      const phoneLabel = model ? `📱 ${model} (${os})` : `📱 ${os}`;
       const screenRes = `${window.screen?.width || 0}×${window.screen?.height || 0}`;
-      const via = document.referrer ? `Ref: ${document.referrer}` : "Direct NFC Tap / Camera QR";
-      return `${os} • ${browser} • ${screenRes} • ${via}`;
+      const via = document.referrer ? `Ref: ${document.referrer}` : "NFC Tap / Camera QR";
+
+      return [phoneLabel, browser, locationStr || tz, screenRes, via].filter(Boolean).join(" • ");
     }
 
-    function buildLogEntry(type, summary, existingLogs) {
+    function buildLogEntry(type, summary, existingLogs, visitorName = "") {
       const entry = {
+        id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         type,
         ts: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "medium" }),
         iso: new Date().toISOString(),
+        visitorName: visitorName || "",
         summary
       };
       const prev = Array.isArray(existingLogs) ? existingLogs : [];
@@ -1388,11 +1502,12 @@
     function resolveButtonVisuals(btnObj, isFirst) {
       const type = btnObj.iconType || "auto";
       const customIcon = cleanUrl(btnObj.iconUrl);
+      const customSub = (btnObj.subtitle || "").trim();
       const l = (btnObj.label || "").toLowerCase();
       const u = (btnObj.url || "").toLowerCase();
 
       if (type === "custom" && customIcon) {
-        return { html: `<img src="${esc(customIcon)}" alt="" />`, cls: "ic-google", stars: false, sub: "" };
+        return { html: `<img src="${esc(customIcon)}" alt="" />`, cls: "ic-google", stars: false, sub: customSub };
       }
 
       let resolved = type;
@@ -1411,17 +1526,17 @@
       }
 
       const map = {
-        google:    { html: SVG_ICONS.google,    cls: "ic-google", stars: true,  sub: "Tap to rate your experience" },
-        whatsapp:  { html: SVG_ICONS.whatsapp,  cls: "ic-wa",     stars: false, sub: "Direct chat support" },
-        instagram: { html: SVG_ICONS.instagram, cls: "ic-ig",     stars: false, sub: "Follow latest updates" },
-        facebook:  { html: SVG_ICONS.facebook,  cls: "ic-fb",     stars: false, sub: "Connect on Facebook" },
-        youtube:   { html: SVG_ICONS.youtube,   cls: "ic-yt",     stars: false, sub: "Watch on YouTube" },
-        twitter:   { html: SVG_ICONS.twitter,   cls: "ic-x",      stars: false, sub: "Follow on X" },
-        telegram:  { html: SVG_ICONS.telegram,  cls: "ic-tg",     stars: false, sub: "Join on Telegram" },
-        linkedin:  { html: SVG_ICONS.linkedin,  cls: "ic-in",     stars: false, sub: "Connect on LinkedIn" },
-        call:      { html: SVG_ICONS.call,      cls: "ic-call",   stars: false, sub: "Tap to call" },
-        upi:       { html: SVG_ICONS.upi,       cls: "ic-upi",    stars: false, sub: "GPay · PhonePe · Paytm · BHIM" },
-        web:       { html: SVG_ICONS.link,      cls: "ic-web",    stars: false, sub: "" }
+        google:    { html: SVG_ICONS.google,    cls: "ic-google", stars: true,  sub: customSub || "Tap to rate your experience" },
+        whatsapp:  { html: SVG_ICONS.whatsapp,  cls: "ic-wa",     stars: false, sub: customSub || "Direct chat support" },
+        instagram: { html: SVG_ICONS.instagram, cls: "ic-ig",     stars: false, sub: customSub || "Follow latest updates" },
+        facebook:  { html: SVG_ICONS.facebook,  cls: "ic-fb",     stars: false, sub: customSub || "Connect on Facebook" },
+        youtube:   { html: SVG_ICONS.youtube,   cls: "ic-yt",     stars: false, sub: customSub || "Watch on YouTube" },
+        twitter:   { html: SVG_ICONS.twitter,   cls: "ic-x",      stars: false, sub: customSub || "Follow on X" },
+        telegram:  { html: SVG_ICONS.telegram,  cls: "ic-tg",     stars: false, sub: customSub || "Join on Telegram" },
+        linkedin:  { html: SVG_ICONS.linkedin,  cls: "ic-in",     stars: false, sub: customSub || "Connect on LinkedIn" },
+        call:      { html: SVG_ICONS.call,      cls: "ic-call",   stars: false, sub: customSub || "Tap to call" },
+        upi:       { html: SVG_ICONS.upi,       cls: "ic-upi",    stars: false, sub: customSub || "GPay · PhonePe · Paytm · BHIM" },
+        web:       { html: SVG_ICONS.link,      cls: "ic-web",    stars: false, sub: customSub }
       };
       return map[resolved] || map.web;
     }
@@ -1478,10 +1593,12 @@
     function setupHybridWifiWidget(ssidRaw, passRaw) {
       const ssid = (ssidRaw || "").trim();
       const pass = (passRaw || "").trim();
+      const isAndroid = /Android/i.test(navigator.userAgent || "");
       const wifiBox = document.getElementById("hubWifiBox");
       wifiBox.classList.remove("hidden");
       document.getElementById("hubWifiSsid").textContent = ssid;
       document.getElementById("hubWifiPass").textContent = pass ? `Pass: ${pass}` : "Open Network (No Password)";
+      document.getElementById("hubWifiConnectLabel").textContent = isAndroid ? "Copy & Open Wi-Fi" : "Copy Password";
 
       const connectBtn = document.getElementById("hubWifiConnectBtn");
       const qrBtn = document.getElementById("hubWifiQrBtn");
@@ -1490,7 +1607,6 @@
         if (pass && navigator.clipboard) {
           await navigator.clipboard.writeText(pass).catch(() => {});
         }
-        const isAndroid = /Android/i.test(navigator.userAgent || "");
         if (isAndroid) {
           showToast(pass ? `Copied "${pass}" — Opening Wi-Fi...` : `Opening Wi-Fi for "${ssid}"...`, 3000);
           setTimeout(() => {
@@ -1526,17 +1642,67 @@
       };
     }
 
+    function setupDirectUpiModal(upiRaw, amountRaw, shopName) {
+      const cleanUpi = upiRaw.trim();
+      const amount = Number(amountRaw) > 0 ? String(Number(amountRaw)) : "";
+      const isAndroid = /Android/i.test(navigator.userAgent || "");
+
+      let queryParams = `pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(shopName)}&cu=INR&tn=${encodeURIComponent("Payment to " + shopName)}`;
+      if (amount) queryParams += `&am=${encodeURIComponent(amount)}`;
+
+      const standardUpiUri = `upi://pay?${queryParams}`;
+
+      const makeDirectPayUrl = (pkg, iosScheme) => {
+        if (isAndroid) {
+          return `intent://pay?${queryParams}#Intent;scheme=upi;package=${pkg};S.browser_fallback_url=${encodeURIComponent(standardUpiUri)};end`;
+        }
+        return `${iosScheme}://upi/pay?${queryParams}`;
+      };
+
+      document.getElementById("upiGpayLink").href = makeDirectPayUrl("com.google.android.apps.nbu.paisa.user", "tez");
+      document.getElementById("upiPhonepeLink").href = makeDirectPayUrl("com.phonepe.app", "phonepe");
+      document.getElementById("upiPaytmLink").href = makeDirectPayUrl("net.one97.paytm", "paytmmp");
+      document.getElementById("upiAnyAppLink").href = isAndroid
+        ? `intent://pay?${queryParams}#Intent;scheme=upi;action=android.intent.action.VIEW;end`
+        : standardUpiUri;
+
+      document.getElementById("openUpiModalBtn").onclick = () => {
+        const qr = new QRious({
+          value: standardUpiUri,
+          size: 420,
+          level: "M",
+          padding: 12,
+          foreground: "#0b1120",
+          background: "#ffffff"
+        });
+        document.getElementById("upiModalShopName").textContent = shopName;
+        document.getElementById("upiModalAmountHint").textContent = amount
+          ? `Pre-filled amount: ₹${amount} • Tap app to pay`
+          : "Tap your UPI app to open the payment screen";
+        document.getElementById("upiModalIdLine").textContent = cleanUpi;
+        document.getElementById("upiQrImg").src = qr.toDataURL("image/png");
+        document.getElementById("upiPayModal").classList.remove("hidden");
+      };
+
+      document.getElementById("upiCopyIdBtn").onclick = async () => {
+        await navigator.clipboard.writeText(cleanUpi);
+        showToast(`Copied UPI ID: ${cleanUpi}`);
+      };
+
+      document.getElementById("closeUpiModalBtn").onclick = () => {
+        document.getElementById("upiPayModal").classList.add("hidden");
+      };
+      document.getElementById("upiPayModal").onclick = (e) => {
+        if (e.target.id === "upiPayModal") document.getElementById("upiPayModal").classList.add("hidden");
+      };
+    }
+
     function renderAgencyFooter(cfg) {
       const brandName = (cfg?.brandName || "").trim();
-      const agencyLogo = cleanUrl(cfg?.logoUrl);
       let rawPhone = (cfg?.phone || "").trim();
       let rawWhatsapp = (cfg?.whatsapp || "").trim();
       const email = (cfg?.email || "").trim();
       const socials = Array.isArray(cfg?.socials) ? cfg.socials.filter(s => cleanUrl(s.url)) : [];
-
-      if (agencyLogo) {
-        document.getElementById("custLoaderCore").innerHTML = `<img src="${esc(agencyLogo)}" alt="Logo" />`;
-      }
 
       if (rawPhone.includes("wa.me")) {
         const parts = rawPhone.split("#");
@@ -1628,28 +1794,32 @@
             return;
           }
 
-          const activeDestSummary = data.useHub
-            ? `Choice Hub (${buttons.length} links${hasUpi ? " + UPI" : ""}${hasWifi ? " + Wi-Fi" : ""})`
-            : target;
-          const updatedLogs = buildLogEntry(
-            "scan",
-            `Scanned → ${activeDestSummary} | ${getDeviceSummary()}`,
-            data.historyLogs
-          );
-
           const patchUrl = `${FIRESTORE_REST}/cards/${encodedId}?updateMask.fieldPaths=scans&updateMask.fieldPaths=lastScanned&updateMask.fieldPaths=historyLogs`;
-          const logPromise = fetch(patchUrl, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            keepalive: true,
-            body: JSON.stringify({
-              fields: {
-                scans: { integerValue: String((data.scans || 0) + 1) },
-                lastScanned: { timestampValue: new Date().toISOString() },
-                historyLogs: toFsVal(updatedLogs)
-              }
-            })
-          }).catch(() => {});
+          let latestLogs = Array.isArray(data.historyLogs) ? [...data.historyLogs] : [];
+          let currentScanId = "";
+
+          // Async device + location log writer (does not slow down page render)
+          const logPromise = (async () => {
+            const richInfo = await getRichDeviceAndLocation();
+            const activeDestSummary = data.useHub
+              ? `Choice Hub (${buttons.length} links${hasUpi ? " + UPI" : ""}${hasWifi ? " + Wi-Fi" : ""})`
+              : target;
+            latestLogs = buildLogEntry("scan", `Scanned → ${activeDestSummary} | ${richInfo}`, latestLogs);
+            currentScanId = latestLogs[0].id;
+
+            await fetch(patchUrl, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              keepalive: true,
+              body: JSON.stringify({
+                fields: {
+                  scans: { integerValue: String((data.scans || 0) + 1) },
+                  lastScanned: { timestampValue: new Date().toISOString() },
+                  historyLogs: toFsVal(latestLogs)
+                }
+              })
+            }).catch(() => {});
+          })();
 
           if (data.useHub && hasHubContent) {
             custWrap.classList.remove("center-mode");
@@ -1689,78 +1859,61 @@
             }).join("");
 
             if (hasUpi) {
-              const cleanUpi = data.upiId.trim();
-              const standardUpiUri = `upi://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(shop)}&cu=INR`;
+              const amtLabel = Number(data.upiAmount) > 0 ? `₹${Number(data.upiAmount)} · ` : "";
               html += `
                 <button type="button" id="openUpiModalBtn" class="hub-btn" style="cursor:pointer; font-family:inherit;">
                   <div class="hub-btn-left">
                     <div class="hub-icon-box ic-upi">${SVG_ICONS.upi}</div>
                     <div>
                       <div>Pay via UPI</div>
-                      <span class="hub-sub">GPay · PhonePe · Paytm · BHIM</span>
+                      <span class="hub-sub">${esc(amtLabel)}GPay · PhonePe · Paytm · BHIM</span>
                     </div>
                   </div>
                   <div class="hub-arrow">${ARROW_SVG}</div>
                 </button>
               `;
-              window._activeUpiPayload = { cleanUpi, shop, standardUpiUri };
             }
 
             document.getElementById("hubLinks").innerHTML = html;
 
-            if (hasUpi && window._activeUpiPayload) {
-              const { cleanUpi, shop, standardUpiUri } = window._activeUpiPayload;
-              const isAndroid = /Android/i.test(navigator.userAgent || "");
-              const queryParams = `pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(shop)}&cu=INR`;
-
-              const makeAppUrl = (pkg, iosScheme) => {
-                if (isAndroid) {
-                  return `intent://pay?${queryParams}#Intent;scheme=upi;package=${pkg};end`;
-                }
-                return `${iosScheme}://upi/pay?${queryParams}`;
-              };
-
-              document.getElementById("upiGpayLink").href = makeAppUrl("com.google.android.apps.nbu.paisa.user", "tez");
-              document.getElementById("upiPhonepeLink").href = makeAppUrl("com.phonepe.app", "phonepe");
-              document.getElementById("upiPaytmLink").href = makeAppUrl("net.one97.paytm", "paytmmp");
-
-              document.getElementById("openUpiModalBtn").onclick = () => {
-                const qr = new QRious({
-                  value: standardUpiUri,
-                  size: 420,
-                  level: "M",
-                  padding: 12,
-                  foreground: "#0b1120",
-                  background: "#ffffff"
-                });
-                document.getElementById("upiModalShopName").textContent = shop;
-                document.getElementById("upiModalIdLine").textContent = cleanUpi;
-                document.getElementById("upiQrImg").src = qr.toDataURL("image/png");
-                document.getElementById("upiPayModal").classList.remove("hidden");
-              };
-
-              document.getElementById("upiCopyIdBtn").onclick = async () => {
-                await navigator.clipboard.writeText(cleanUpi);
-                showToast(`Copied UPI ID: ${cleanUpi}`);
-              };
-
-              document.getElementById("closeUpiModalBtn").onclick = () => {
-                document.getElementById("upiPayModal").classList.add("hidden");
-              };
-              document.getElementById("upiPayModal").onclick = (e) => {
-                if (e.target.id === "upiPayModal") document.getElementById("upiPayModal").classList.add("hidden");
-              };
+            if (hasUpi) {
+              setupDirectUpiModal(data.upiId, data.upiAmount, shop);
             }
 
             if (hasWifi) {
               setupHybridWifiWidget(data.wifiSsid, data.wifiPass);
             }
 
+            // Optional visitor name check-in handler
+            const checkinToggle = document.getElementById("checkinToggleBtn");
+            const checkinForm = document.getElementById("checkinForm");
+            checkinToggle.onclick = () => {
+              checkinToggle.classList.add("hidden");
+              checkinForm.classList.remove("hidden");
+              document.getElementById("checkinNameInput").focus();
+            };
+
+            document.getElementById("checkinSaveBtn").onclick = async () => {
+              const vName = document.getElementById("checkinNameInput").value.trim();
+              if (!vName) return showToast("Enter your name first");
+              await logPromise;
+              if (latestLogs.length && latestLogs[0].id === currentScanId) {
+                latestLogs[0].visitorName = vName;
+                latestLogs[0].summary = `Visitor: ${vName} | ` + latestLogs[0].summary;
+                await fetch(`${FIRESTORE_REST}/cards/${encodedId}?updateMask.fieldPaths=historyLogs`, {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ fields: { historyLogs: toFsVal(latestLogs) } })
+                }).catch(() => {});
+              }
+              checkinForm.innerHTML = `<span style="font-size:12px; color:#34d399; font-weight:700;">✓ Checked in as ${esc(vName)}</span>`;
+            };
+
             renderAgencyFooter(agencyData);
             return;
           }
 
-          await Promise.race([logPromise, new Promise(r => setTimeout(r, 180))]);
+          await Promise.race([logPromise, new Promise(r => setTimeout(r, 260))]);
           window.location.replace(target);
         } catch (err) {
           hidePreloaderWithError("Connection Error", "Please tap or scan the card again.");
@@ -1808,13 +1961,19 @@
         });
 
         document.getElementById("loginBtn").onclick = async () => {
+          const btn = document.getElementById("loginBtn");
           const email = document.getElementById("email").value.trim();
           const password = document.getElementById("password").value;
           document.getElementById("loginError").textContent = "";
+          btn.disabled = true;
+          btn.textContent = "Signing in...";
           try {
             await signInWithEmailAndPassword(auth, email, password);
           } catch (err) {
             document.getElementById("loginError").textContent = err.code || err.message;
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Sign In";
           }
         };
 
@@ -1839,6 +1998,7 @@
         document.getElementById("addAgencySocialBtn").onclick = () => addAgencySocialRow({ iconType: "instagram", url: "", iconUrl: "" });
 
         document.getElementById("saveAgencyBtn").onclick = async () => {
+          const btn = document.getElementById("saveAgencyBtn");
           const brandName = document.getElementById("cfgBrandName").value.trim();
           const logoUrl = cleanUrl(document.getElementById("cfgLogoUrl").value);
           const phone = document.getElementById("cfgPhone").value.trim();
@@ -1853,87 +2013,110 @@
             if (url) socials.push({ iconType, url, iconUrl });
           });
 
+          btn.disabled = true;
+          btn.textContent = "Saving...";
           try {
             await setDoc(doc(db, "settings", "agency"), { brandName, logoUrl, phone, whatsapp, email, socials }, { merge: true });
             showToast("Saved contact & social handles!");
           } catch (err) {
             showToast("Error: " + (err.code || err.message));
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Save Contact & Handles";
           }
         };
 
         document.getElementById("createSingleBtn").onclick = async () => {
+          const btn = document.getElementById("createSingleBtn");
           const id = document.getElementById("newCardId").value.trim();
           const clientName = document.getElementById("newClientName").value.trim();
           const logoUrl = cleanUrl(document.getElementById("newLogoUrl").value);
           const targetUrl = cleanUrl(document.getElementById("newTargetUrl").value);
           if (!id) return showToast("Enter a Card ID first");
 
-          const ref = doc(db, "cards", id);
-          const exists = await getDoc(ref);
-          if (exists.exists()) return showToast(`"${id}" already exists!`);
+          btn.disabled = true;
+          btn.textContent = "Creating...";
+          try {
+            const ref = doc(db, "cards", id);
+            const exists = await getDoc(ref);
+            if (exists.exists()) return showToast(`"${id}" already exists!`);
 
-          const initLog = buildLogEntry(
-            "admin",
-            `Card created by ${auth.currentUser?.email || "Admin"} (${clientName || "Unnamed"})`,
-            []
-          );
+            const initLog = buildLogEntry(
+              "admin",
+              `Card created by ${auth.currentUser?.email || "Admin"} (${clientName || "Unnamed"})`,
+              []
+            );
 
-          await setDoc(ref, {
-            clientName,
-            logoUrl,
-            targetUrl,
-            useHub: false,
-            hubButtons: [],
-            upiId: "",
-            wifiSsid: "",
-            wifiPass: "",
-            active: true,
-            scans: 0,
-            historyLogs: initLog,
-            createdAt: serverTimestamp(),
-            lastScanned: null
-          });
+            await setDoc(ref, {
+              clientName,
+              logoUrl,
+              targetUrl,
+              useHub: false,
+              hubButtons: [],
+              upiId: "",
+              upiAmount: "",
+              wifiSsid: "",
+              wifiPass: "",
+              active: true,
+              scans: 0,
+              historyLogs: initLog,
+              createdAt: serverTimestamp(),
+              lastScanned: null
+            });
 
-          document.getElementById("newCardId").value = "";
-          document.getElementById("newClientName").value = "";
-          document.getElementById("newLogoUrl").value = "";
-          document.getElementById("newTargetUrl").value = "";
-          showToast(`Created ${id}`);
-          await loadCards();
-          document.getElementById("tabCards").click();
+            document.getElementById("newCardId").value = "";
+            document.getElementById("newClientName").value = "";
+            document.getElementById("newLogoUrl").value = "";
+            document.getElementById("newTargetUrl").value = "";
+            showToast(`Created ${id}`);
+            await loadCards();
+            document.getElementById("tabCards").click();
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Create Card";
+          }
         };
 
         document.getElementById("generateBtn").onclick = async () => {
+          const btn = document.getElementById("generateBtn");
           const prefix = document.getElementById("prefixInput").value.trim() || "card";
           const start = parseInt(document.getElementById("startNumInput").value, 10) || 1;
           const count = Math.min(parseInt(document.getElementById("countInput").value, 10) || 1, 50);
 
-          for (let i = 0; i < count; i++) {
-            const num = String(start + i).padStart(3, "0");
-            const id = `${prefix}${num}`;
-            const ref = doc(db, "cards", id);
-            const existing = await getDoc(ref);
-            if (!existing.exists()) {
-              await setDoc(ref, {
-                clientName: "",
-                logoUrl: "",
-                targetUrl: "",
-                useHub: false,
-                hubButtons: [],
-                upiId: "",
-                wifiSsid: "",
-                wifiPass: "",
-                active: true,
-                scans: 0,
-                historyLogs: buildLogEntry("admin", "Blank card generated in batch", []),
-                createdAt: serverTimestamp(),
-                lastScanned: null
-              });
+          btn.disabled = true;
+          btn.textContent = `Generating ${count} cards...`;
+          try {
+            for (let i = 0; i < count; i++) {
+              const num = String(start + i).padStart(3, "0");
+              const id = `${prefix}${num}`;
+              const ref = doc(db, "cards", id);
+              const existing = await getDoc(ref);
+              if (!existing.exists()) {
+                await setDoc(ref, {
+                  clientName: "",
+                  logoUrl: "",
+                  targetUrl: "",
+                  useHub: false,
+                  hubButtons: [],
+                  upiId: "",
+                  upiAmount: "",
+                  wifiSsid: "",
+                  wifiPass: "",
+                  active: true,
+                  scans: 0,
+                  historyLogs: buildLogEntry("admin", "Blank card generated in batch", []),
+                  createdAt: serverTimestamp(),
+                  lastScanned: null
+                });
+              }
             }
+            showToast(`Generated ${count} cards`);
+            await loadCards();
+            document.getElementById("tabCards").click();
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Generate Blank Batch";
           }
-          showToast(`Generated ${count} cards`);
-          await loadCards();
-          document.getElementById("tabCards").click();
         };
 
         document.getElementById("modalLogoUrl").oninput = () => updateModalLogoPreview();
@@ -1945,7 +2128,7 @@
           document.getElementById("hubSection").classList.toggle("hidden", !isHub);
         };
 
-        document.getElementById("addHubBtn").onclick = () => addHubRow({ label: "", url: "", iconType: "auto", iconUrl: "" });
+        document.getElementById("addHubBtn").onclick = () => addHubRow({ label: "", url: "", subtitle: "", iconType: "auto", iconUrl: "" });
         document.getElementById("closeModalBtn").onclick = () => document.getElementById("editModal").classList.add("hidden");
         document.getElementById("cancelModalBtn").onclick = () => document.getElementById("editModal").classList.add("hidden");
 
@@ -1954,11 +2137,13 @@
 
         document.getElementById("saveModalBtn").onclick = async () => {
           if (!currentEditId) return;
+          const btn = document.getElementById("saveModalBtn");
           const clientName = document.getElementById("modalName").value.trim();
           const logoUrl = cleanUrl(document.getElementById("modalLogoUrl").value);
           const useHub = document.getElementById("modalMode").value === "hub";
           const targetUrl = cleanUrl(document.getElementById("modalUrl").value);
           const upiId = document.getElementById("modalUpiId").value.trim();
+          const upiAmount = document.getElementById("modalUpiAmount").value.trim();
           const wifiSsid = document.getElementById("modalWifiSsid").value.trim();
           const wifiPass = document.getElementById("modalWifiPass").value.trim();
 
@@ -1967,8 +2152,9 @@
             const iconType = row.querySelector(".row-icon-type").value;
             const label = row.querySelector(".row-label").value.trim();
             const url = cleanUrl(row.querySelector(".row-url").value);
+            const subtitle = row.querySelector(".row-sub").value.trim();
             const iconUrl = cleanUrl(row.querySelector(".row-icon-url").value);
-            if (label && url) hubButtons.push({ label, url, iconType, iconUrl });
+            if (label && url) hubButtons.push({ label, url, subtitle, iconType, iconUrl });
           });
 
           const existingItem = cardsCache.find(c => c.id === currentEditId);
@@ -1981,21 +2167,29 @@
             existingItem?.historyLogs
           );
 
-          await updateDoc(doc(db, "cards", currentEditId), {
-            clientName,
-            logoUrl,
-            useHub,
-            targetUrl,
-            hubButtons,
-            upiId,
-            wifiSsid,
-            wifiPass,
-            historyLogs: updatedLogs
-          });
+          btn.disabled = true;
+          btn.textContent = "Saving...";
+          try {
+            await updateDoc(doc(db, "cards", currentEditId), {
+              clientName,
+              logoUrl,
+              useHub,
+              targetUrl,
+              hubButtons,
+              upiId,
+              upiAmount,
+              wifiSsid,
+              wifiPass,
+              historyLogs: updatedLogs
+            });
 
-          document.getElementById("editModal").classList.add("hidden");
-          showToast(`Saved ${currentEditId}`);
-          loadCards();
+            document.getElementById("editModal").classList.add("hidden");
+            showToast(`Saved ${currentEditId}`);
+            loadCards();
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Save Changes";
+          }
         };
 
         function addAgencySocialRow(sData) {
@@ -2062,7 +2256,7 @@
         }
 
         function addHubRow(btnData) {
-          const b = typeof btnData === "string" ? { label: btnData, url: "", iconType: "auto", iconUrl: "" } : (btnData || {});
+          const b = typeof btnData === "string" ? { label: btnData, url: "", subtitle: "", iconType: "auto", iconUrl: "" } : (btnData || {});
           const div = document.createElement("div");
           div.className = "hub-row";
           const iconType = b.iconType || "auto";
@@ -2070,31 +2264,40 @@
           div.innerHTML = `
             <div class="hub-row-top">
               <select class="row-icon-type">
-                <option value="auto" ${iconType === "auto" ? "selected" : ""}>✨ Auto Icon</option>
-                <option value="google" ${iconType === "google" ? "selected" : ""}>Google Logo</option>
-                <option value="whatsapp" ${iconType === "whatsapp" ? "selected" : ""}>WhatsApp Logo</option>
-                <option value="instagram" ${iconType === "instagram" ? "selected" : ""}>Instagram Logo</option>
-                <option value="facebook" ${iconType === "facebook" ? "selected" : ""}>Facebook Logo</option>
-                <option value="youtube" ${iconType === "youtube" ? "selected" : ""}>YouTube Logo</option>
+                <option value="auto" ${iconType === "auto" ? "selected" : ""}>✨ Auto</option>
+                <option value="google" ${iconType === "google" ? "selected" : ""}>Google</option>
+                <option value="whatsapp" ${iconType === "whatsapp" ? "selected" : ""}>WhatsApp</option>
+                <option value="instagram" ${iconType === "instagram" ? "selected" : ""}>Instagram</option>
+                <option value="facebook" ${iconType === "facebook" ? "selected" : ""}>Facebook</option>
+                <option value="youtube" ${iconType === "youtube" ? "selected" : ""}>YouTube</option>
                 <option value="twitter" ${iconType === "twitter" ? "selected" : ""}>X / Twitter</option>
                 <option value="telegram" ${iconType === "telegram" ? "selected" : ""}>Telegram</option>
                 <option value="linkedin" ${iconType === "linkedin" ? "selected" : ""}>LinkedIn</option>
-                <option value="call" ${iconType === "call" ? "selected" : ""}>Phone Call</option>
+                <option value="call" ${iconType === "call" ? "selected" : ""}>Call</option>
                 <option value="upi" ${iconType === "upi" ? "selected" : ""}>UPI / Pay</option>
-                <option value="web" ${iconType === "web" ? "selected" : ""}>Website Link</option>
-                <option value="custom" ${iconType === "custom" ? "selected" : ""}>🖼️ Custom Logo URL</option>
+                <option value="web" ${iconType === "web" ? "selected" : ""}>Website</option>
+                <option value="custom" ${iconType === "custom" ? "selected" : ""}>🖼️ Custom</option>
               </select>
-              <input class="row-label" type="text" placeholder="Button Name (e.g. WhatsApp)" value="${esc(b.label || "")}" />
-              <button type="button" class="del-row-btn">✕</button>
+              <input class="row-label" type="text" placeholder="Button Name" value="${esc(b.label || "")}" />
+              <button type="button" class="move-btn up-btn" title="Move Up">↑</button>
+              <button type="button" class="move-btn down-btn" title="Move Down">↓</button>
+              <button type="button" class="del-row-btn" title="Delete">✕</button>
             </div>
-            <input class="row-url" type="url" placeholder="Destination URL (https://...)" value="${esc(b.url || "")}" />
+            <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:6px;">
+              <input class="row-url" type="url" placeholder="Destination URL (https://...)" value="${esc(b.url || "")}" />
+              <input class="row-sub" type="text" placeholder="Subtitle (Optional)" value="${esc(b.subtitle || "")}" />
+            </div>
             <input class="row-icon-url ${iconType === "custom" ? "" : "hidden"}" type="url" placeholder="Custom Logo Image URL (https://.../icon.png)" value="${esc(b.iconUrl || "")}" style="margin-top:6px;" />
           `;
 
           const sel = div.querySelector(".row-icon-type");
           const customInp = div.querySelector(".row-icon-url");
-          sel.onchange = () => {
-            customInp.classList.toggle("hidden", sel.value !== "custom");
+          sel.onchange = () => customInp.classList.toggle("hidden", sel.value !== "custom");
+          div.querySelector(".up-btn").onclick = () => {
+            if (div.previousElementSibling) div.parentNode.insertBefore(div, div.previousElementSibling);
+          };
+          div.querySelector(".down-btn").onclick = () => {
+            if (div.nextElementSibling) div.parentNode.insertBefore(div.nextElementSibling, div);
           };
           div.querySelector(".del-row-btn").onclick = () => div.remove();
           document.getElementById("hubRows").appendChild(div);
@@ -2107,6 +2310,7 @@
           document.getElementById("modalLogoUrl").value = cleanUrl(item.logoUrl);
           document.getElementById("modalUrl").value = cleanUrl(item.targetUrl);
           document.getElementById("modalUpiId").value = item.upiId || "";
+          document.getElementById("modalUpiAmount").value = item.upiAmount || "";
           document.getElementById("modalWifiSsid").value = item.wifiSsid || "";
           document.getElementById("modalWifiPass").value = item.wifiPass || "";
           document.getElementById("modalMode").value = item.useHub ? "hub" : "direct";
@@ -2122,8 +2326,8 @@
           const list = (Array.isArray(item.hubButtons) && item.hubButtons.length)
             ? item.hubButtons
             : [
-                { label: "Leave Google Review", url: cleanUrl(item.targetUrl), iconType: "google", iconUrl: "" },
-                { label: "WhatsApp", url: "", iconType: "whatsapp", iconUrl: "" }
+                { label: "Leave Google Review", url: cleanUrl(item.targetUrl), subtitle: "", iconType: "google", iconUrl: "" },
+                { label: "WhatsApp", url: "", subtitle: "", iconType: "whatsapp", iconUrl: "" }
               ];
           list.forEach(b => addHubRow(b));
 
@@ -2139,18 +2343,35 @@
           if (logs.length === 0) {
             listEl.innerHTML = `<div style="text-align:center; padding:24px; color:var(--muted); font-size:13px;">No scan or edit logs recorded yet for this card. New scans and edits will appear here automatically.</div>`;
           } else {
-            listEl.innerHTML = logs.map(l => {
+            listEl.innerHTML = logs.map((l, idx) => {
               const isAdmin = l.type === "admin";
               return `
                 <div class="log-item ${isAdmin ? "admin-event" : ""}">
                   <div class="log-top">
-                    <span>${isAdmin ? "🛠️ Admin Change" : "📱 Customer Scan"}</span>
+                    <span>${isAdmin ? "🛠️ Admin Change" : `📱 Customer Scan${l.visitorName ? ` (${esc(l.visitorName)})` : ""}`}</span>
                     <span style="font-size:11px; color:var(--muted);">${esc(l.ts || "")}</span>
                   </div>
                   <div class="log-meta">${esc(l.summary || "")}</div>
+                  ${!isAdmin ? `<button type="button" class="tag-note-btn" data-idx="${idx}">+ Tag Customer Name / Note</button>` : ""}
                 </div>
               `;
             }).join("");
+
+            listEl.querySelectorAll(".tag-note-btn").forEach(btn => {
+              btn.onclick = async () => {
+                const idx = Number(btn.getAttribute("data-idx"));
+                const currentNote = logs[idx]?.visitorName || "";
+                const entered = prompt("Enter Customer Name or Proof Note for this scan:", currentNote);
+                if (entered === null) return;
+                logs[idx].visitorName = entered.trim();
+                if (entered.trim() && !logs[idx].summary.startsWith("Customer:")) {
+                  logs[idx].summary = `Customer: ${entered.trim()} | ` + logs[idx].summary;
+                }
+                await updateDoc(doc(db, "cards", item.id), { historyLogs: logs });
+                showToast("Updated scan proof note!");
+                openHistoryModal(item);
+              };
+            });
           }
 
           document.getElementById("copyProofBtn").onclick = async () => {
@@ -2228,7 +2449,7 @@
             const cleanedTarget = cleanUrl(item.targetUrl);
             const cleanedLogo = cleanUrl(item.logoUrl);
             const hasHubExtras = Boolean((item.upiId || "").trim() || (item.wifiSsid || "").trim());
-            const isLinked = item.useHub ? (item.hubButtons?.length > 0 || hasHubExtras) : Boolean(cleanedTarget);
+            const isLinked = item.useHub ? (data.hubButtons?.length > 0 || hasHubExtras) : Boolean(cleanedTarget);
 
             const badgeClass = !item.active ? "b-paused" : (isLinked ? "b-active" : "b-blank");
             const badgeText = !item.active ? "Paused" : (isLinked ? "● Active" : "Unlinked");
